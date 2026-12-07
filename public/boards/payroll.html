@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Penggajian</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>:root{--accent:#0f766e;--accent-ink:#ffffff} html,body{width:1440px;height:1000px}</style>
+<link rel="stylesheet" href="../assets/site.css">
+</head><body>
+<div class="app">
+<aside class="side">
+  <div class="brand"><div class="brand-mark">AF</div><div><div class="brand-name">Klinik Al Fatih</div><div class="brand-sub">Penggajian</div></div></div>
+  <nav class="nav">
+    <div class="nav-group"><div class="nav-label">Data master</div>
+      <a href="employees.html">Karyawan</a>
+      <a href="#">Jabatan</a>
+      <a href="#">Komponen gaji</a>
+    </div>
+    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Transaksi</div>
+      <a href="payroll.html" class="on">Penggajian</a>
+      <a href="send.html">Kirim slip gaji</a>
+    </div>
+    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Sistem</div>
+      <a href="#">Pengguna</a>
+      <a href="#">Pengaturan</a>
+    </div>
+  </nav>
+  <div class="me"><div class="avatar">AD</div><div>Admin Klinik<small>Keluar</small></div></div>
+</aside>
+<main class="main">
+
+<div class="head"><div><h1>Penggajian</h1></div>
+  <div class="actions"><select class="select" aria-label="Periode"><option>Desember 2026</option></select><span class="badge b-warning">Draf</span><a class="btn btn-primary" href="send.html">Finalisasi periode</a></div></div>
+<div class="stats">
+  <div class="stat"><span>Jumlah karyawan</span><b>26</b></div>
+  <div class="stat"><span>Total gaji kotor</span><b>Rp 52.400.000</b></div>
+  <div class="stat"><span>Total potongan</span><b>Rp 1.040.000</b></div>
+  <div class="stat"><span>Total gaji bersih</span><b>Rp 51.360.000</b></div>
+</div>
+<div class="toolbar"><input class="input search" type="search" placeholder="Cari nama karyawan" aria-label="Cari karyawan"><div class="spacer"></div><button class="btn">Salin dari bulan lalu</button></div>
+<div class="tablewrap"><table>
+<thead><tr><th>Nama</th><th class="num">Gaji Pokok</th><th class="num">Tunj. Jabatan</th><th class="num">Jasa Lain</th><th class="num">Lembur</th><th class="num">Jasa Layanan</th><th class="num">Gaji Kotor</th><th class="num">Potongan</th><th class="num">Gaji Bersih</th><th></th></tr></thead>
+<tbody>
+<tr><td class="sub"><b>Budi Santoso</b><small>Pimpinan/Direktur</small></td><td class="num">4.500.000</td><td class="num">3.000.000</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num"><b>7.500.000</b></td><td class="num">-</td><td class="num"><b>7.500.000</b></td><td class="num"><a class="btn btn-sm" href="#">Ubah</a></td></tr>
+<tr><td class="sub"><b>dr. Ayu Lestari</b><small>Dokter Umum</small></td><td class="num">3.000.000</td><td class="num">-</td><td class="num">-</td><td class="num">150.000</td><td class="num">2.000.000</td><td class="num"><b>5.150.000</b></td><td class="num">70.000</td><td class="num"><b>5.080.000</b></td><td class="num"><a class="btn btn-sm" href="#">Ubah</a></td></tr>
+<tr><td class="sub"><b>Sari Wulandari</b><small>KTU/Bendahara</small></td><td class="num">3.000.000</td><td class="num">1.250.000</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num"><b>4.250.000</b></td><td class="num">-</td><td class="num"><b>4.250.000</b></td><td class="num"><a class="btn btn-sm" href="#">Ubah</a></td></tr>
+<tr><td class="sub"><b>Dewi Anggraini</b><small>Apoteker</small></td><td class="num">2.250.000</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num"><b>2.250.000</b></td><td class="num">31.000</td><td class="num"><b>2.219.000</b></td><td class="num"><a class="btn btn-sm" href="#">Ubah</a></td></tr>
+<tr><td class="sub"><b>Rina Marlina</b><small>Perawat</small></td><td class="num">1.800.000</td><td class="num">400.000</td><td class="num">-</td><td class="num">-</td><td class="num">450.000</td><td class="num"><b>2.650.000</b></td><td class="num">31.000</td><td class="num"><b>2.619.000</b></td><td class="num"><a class="btn btn-sm" href="#">Ubah</a></td></tr>
+<tr><td class="sub"><b>Fitri Handayani</b><small>Bidan</small></td><td class="num">1.800.000</td><td class="num">250.000</td><td class="num">-</td><td class="num">-</td><td class="num">450.000</td><td class="num"><b>2.500.000</b></td><td class="num">31.000</td><td class="num"><b>2.469.000</b></td><td class="num"><a class="btn btn-sm" href="#">Ubah</a></td></tr>
+<tr><td class="sub"><b>Lestari Putri</b><small>Kasir</small></td><td class="num">1.500.000</td><td class="num">-</td><td class="num">-</td><td class="num">300.000</td><td class="num">250.000</td><td class="num"><b>2.050.000</b></td><td class="num">-</td><td class="num"><b>2.050.000</b></td><td class="num"><a class="btn btn-sm" href="#">Ubah</a></td></tr>
+<tr><td class="sub"><b>Maya Sari</b><small>Bidan</small></td><td class="num">1.500.000</td><td class="num">-</td><td class="num">-</td><td class="num">300.000</td><td class="num">-</td><td class="num"><b>1.800.000</b></td><td class="num">300.000</td><td class="num"><b>1.500.000</b></td><td class="num"><a class="btn btn-sm" href="#">Ubah</a></td></tr>
+<tr><td class="sub"><b>Nanda Pratiwi</b><small>Bidan</small></td><td class="num">1.600.000</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num"><b>1.600.000</b></td><td class="num">320.000</td><td class="num"><b>1.280.000</b></td><td class="num"><a class="btn btn-sm" href="#">Ubah</a></td></tr>
+<tr><td class="sub"><b>Joko</b><small>Instruktur Senam</small></td><td class="num">150.000</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num"><b>150.000</b></td><td class="num">-</td><td class="num"><b>150.000</b></td><td class="num"><a class="btn btn-sm" href="#">Ubah</a></td></tr>
+</tbody>
+<tfoot><tr><td>Total 26 karyawan</td><td class="num">38.400.000</td><td class="num">5.600.000</td><td class="num">-</td><td class="num">1.050.000</td><td class="num">7.350.000</td><td class="num">52.400.000</td><td class="num">1.040.000</td><td class="num">51.360.000</td><td></td></tr></tfoot>
+</table></div>
+<div class="pager"><span>Menampilkan 10 dari 26 karyawan</span><div class="pg"><button class="btn btn-sm" disabled>Sebelumnya</button><button class="btn btn-sm">Berikutnya</button></div></div>
+
+</main>
+</div>
+</body></html>

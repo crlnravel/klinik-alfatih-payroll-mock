@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Pratinjau slip gaji</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>:root{--accent:#0f766e;--accent-ink:#ffffff} html,body{width:1440px;height:1000px}</style>
+<link rel="stylesheet" href="../assets/site.css">
+</head><body>
+<div class="app">
+<aside class="side">
+  <div class="brand"><div class="brand-mark">AF</div><div><div class="brand-name">Klinik Al Fatih</div><div class="brand-sub">Penggajian</div></div></div>
+  <nav class="nav">
+    <div class="nav-group"><div class="nav-label">Data master</div>
+      <a href="employees.html">Karyawan</a>
+      <a href="#">Jabatan</a>
+      <a href="#">Komponen gaji</a>
+    </div>
+    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Transaksi</div>
+      <a href="payroll.html">Penggajian</a>
+      <a href="send.html" class="on">Kirim slip gaji</a>
+    </div>
+    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Sistem</div>
+      <a href="#">Pengguna</a>
+      <a href="#">Pengaturan</a>
+    </div>
+  </nav>
+  <div class="me"><div class="avatar">AD</div><div>Admin Klinik<small>Keluar</small></div></div>
+</aside>
+<main class="main">
+
+<div class="head"><div><div class="crumb"><a href="send.html">Kirim slip gaji</a> / Pratinjau</div><h1>Pratinjau slip, Rina Marlina</h1></div>
+  <div class="actions"><a class="btn" href="send.html">Kembali</a><a class="btn btn-primary" href="send.html">Kirim email</a></div></div>
+<div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start">
+  <section class="card" style="padding:28px;display:flex;flex-direction:column;gap:18px;background:#fff;color:#1b1f23">
+    <div style="text-align:center"><div style="font-size:18px;font-weight:700">KLINIK AL FATIH</div><div style="font-size:15px;font-weight:700;margin-top:2px">SLIP GAJI</div><div style="color:#4b5563">Periode Desember 2026</div></div>
+    <div style="display:grid;grid-template-columns:150px 1fr;gap:4px 8px;font-size:14px">
+      <span>Nama Karyawan</span><b>Rina Marlina</b>
+      <span>Jabatan</span><b>Perawat</b>
+      <span>No. Rekening / Bank</span><b>0098765432101 / BRI</b>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:14px">
+      <table style="border:1px solid #d1d5db"><thead><tr><th style="background:#f3f4f6;color:#1b1f23">Penerimaan / Gaji</th><th class="num" style="background:#f3f4f6;color:#1b1f23">Jumlah (Rp)</th></tr></thead><tbody style="color:#1b1f23">
+        <tr><td style="border-color:#e5e7eb">Gaji Pokok</td><td class="num" style="border-color:#e5e7eb">1.800.000</td></tr>
+        <tr><td style="border-color:#e5e7eb">Tunjangan Jabatan</td><td class="num" style="border-color:#e5e7eb">400.000</td></tr>
+        <tr><td style="border-color:#e5e7eb">Jasa Lain</td><td class="num" style="border-color:#e5e7eb">-</td></tr>
+        <tr><td style="border-color:#e5e7eb">Uang Lembur</td><td class="num" style="border-color:#e5e7eb">-</td></tr>
+        <tr><td style="border-color:#e5e7eb">Jasa Layanan</td><td class="num" style="border-color:#e5e7eb">450.000</td></tr>
+        <tr><td style="background:#f3f4f6;color:#1b1f23"><b>Total Gaji Kotor</b></td><td class="num" style="background:#f3f4f6;color:#1b1f23"><b>2.650.000</b></td></tr>
+      </tbody></table>
+      <table style="border:1px solid #d1d5db;align-self:start"><thead><tr><th style="background:#f3f4f6;color:#1b1f23">Potongan</th><th class="num" style="background:#f3f4f6;color:#1b1f23">Jumlah (Rp)</th></tr></thead><tbody style="color:#1b1f23">
+        <tr><td style="border-color:#e5e7eb">Potongan BPJS</td><td class="num" style="border-color:#e5e7eb">31.000</td></tr>
+        <tr><td style="border-color:#e5e7eb">Potongan Lain-lain</td><td class="num" style="border-color:#e5e7eb">-</td></tr>
+        <tr><td style="background:#f3f4f6;color:#1b1f23"><b>Total Potongan</b></td><td class="num" style="background:#f3f4f6;color:#1b1f23"><b>31.000</b></td></tr>
+      </tbody></table>
+    </div>
+    <div style="text-align:center;border:1px solid #1b1f23;padding:12px"><div style="font-size:13px;color:#4b5563">GAJI BERSIH (TAKE HOME PAY)</div><div style="font-size:24px;font-weight:700">Rp 2.619.000</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:14px;margin-top:4px">
+      <div>Penerima,<br><br><br><br>Rina Marlina</div>
+      <div>Tanggal: 7 Desember 2026<br>Manajemen / Bendahara,<br><br><br>( ________________________ )</div>
+    </div>
+  </section>
+  <section class="card section">
+    <h2>Email yang dikirim</h2>
+    <div class="field"><label for="to">Kepada</label><input class="input" id="to" value="rina.marlina@example.com"></div>
+    <div class="field"><label for="sj">Subjek</label><input class="input" id="sj" value="Slip Gaji Desember 2026 - Rina Marlina"></div>
+    <div class="field"><label for="isi">Isi email</label><div class="input" id="isi" style="height:auto;padding:12px;line-height:1.6">Yth. Rina Marlina,<br><br>Terlampir slip gaji Anda untuk periode Desember 2026. Jika ada pertanyaan, silakan hubungi bagian keuangan klinik.<br><br>Terima kasih.<br>Manajemen Klinik Al Fatih</div></div>
+    <div class="field"><label>Lampiran</label><div class="input" style="display:flex;align-items:center">Slip-Gaji-Desember-2026-Rina-Marlina.pdf</div></div>
+  </section>
+</div>
+
+</main>
+</div>
+</body></html>

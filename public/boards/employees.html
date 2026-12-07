@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Karyawan</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>:root{--accent:#0f766e;--accent-ink:#ffffff} html,body{width:1440px;height:960px}</style>
+<link rel="stylesheet" href="../assets/site.css">
+</head><body>
+<div class="app">
+<aside class="side">
+  <div class="brand"><div class="brand-mark">AF</div><div><div class="brand-name">Klinik Al Fatih</div><div class="brand-sub">Penggajian</div></div></div>
+  <nav class="nav">
+    <div class="nav-group"><div class="nav-label">Data master</div>
+      <a href="employees.html" class="on">Karyawan</a>
+      <a href="#">Jabatan</a>
+      <a href="#">Komponen gaji</a>
+    </div>
+    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Transaksi</div>
+      <a href="payroll.html">Penggajian</a>
+      <a href="send.html">Kirim slip gaji</a>
+    </div>
+    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Sistem</div>
+      <a href="#">Pengguna</a>
+      <a href="#">Pengaturan</a>
+    </div>
+  </nav>
+  <div class="me"><div class="avatar">AD</div><div>Admin Klinik<small>Keluar</small></div></div>
+</aside>
+<main class="main">
+
+<div class="head"><div><h1>Karyawan</h1></div>
+  <div class="actions"><a class="btn btn-primary" href="employee-form.html">+ Tambah karyawan</a></div></div>
+<div class="toolbar">
+  <input class="input search" type="search" placeholder="Cari nama atau jabatan" aria-label="Cari karyawan">
+  <select class="select" aria-label="Jabatan"><option>Semua jabatan</option></select>
+  <select class="select" aria-label="Status"><option>Semua status</option></select>
+  <div class="spacer"></div>
+  <label class="check muted"><input type="checkbox"> Tampilkan yang nonaktif</label>
+</div>
+<div class="tablewrap"><table>
+<thead><tr><th>Kode</th><th>Nama</th><th>Jabatan</th><th>Status</th><th>Rekening</th><th>Email</th><th></th></tr></thead>
+<tbody>
+<tr><td class="mono">KAF-001</td><td><b>Budi Santoso</b></td><td>Pimpinan/Direktur</td><td><span class="badge b-neutral">Tetap</span></td><td>BRI <span class="muted mono">••••1101</span></td><td><span class="muted">budi.santoso@example.com</span></td><td class="num"><a class="btn btn-sm" href="employee-form.html">Ubah</a></td></tr>
+<tr><td class="mono">KAF-002</td><td><b>dr. Ayu Lestari</b></td><td>Dokter Umum</td><td><span class="badge b-neutral">Tetap</span></td><td>BRI <span class="muted mono">••••2202</span></td><td><span class="muted">ayu.lestari@example.com</span></td><td class="num"><a class="btn btn-sm" href="employee-form.html">Ubah</a></td></tr>
+<tr><td class="mono">KAF-004</td><td><b>Sari Wulandari</b></td><td>KTU/Bendahara</td><td><span class="badge b-neutral">Tetap</span></td><td>BRI <span class="muted mono">••••3303</span></td><td><span class="muted">sari.wulandari@example.com</span></td><td class="num"><a class="btn btn-sm" href="employee-form.html">Ubah</a></td></tr>
+<tr><td class="mono">KAF-005</td><td><b>Dewi Anggraini</b></td><td>Apoteker</td><td><span class="badge b-neutral">Tetap</span></td><td>BRI <span class="muted mono">••••4404</span></td><td><span class="muted">dewi.anggraini@example.com</span></td><td class="num"><a class="btn btn-sm" href="employee-form.html">Ubah</a></td></tr>
+<tr><td class="mono">KAF-006</td><td><b>Rina Marlina</b></td><td>Perawat</td><td><span class="badge b-neutral">Tetap</span></td><td>BRI <span class="muted mono">••••5505</span></td><td><span class="muted">rina.marlina@example.com</span></td><td class="num"><a class="btn btn-sm" href="employee-form.html">Ubah</a></td></tr>
+<tr><td class="mono">KAF-008</td><td><b>Fitri Handayani</b></td><td>Bidan</td><td><span class="badge b-neutral">Tetap</span></td><td>BSI <span class="muted mono">••••6606</span></td><td><span class="muted">fitri.handayani@example.com</span></td><td class="num"><a class="btn btn-sm" href="employee-form.html">Ubah</a></td></tr>
+<tr><td class="mono">KAF-014</td><td><b>Lestari Putri</b></td><td>Kasir</td><td><span class="badge b-neutral">Tetap</span></td><td>BRI <span class="muted mono">••••7707</span></td><td><span class="muted">lestari.putri@example.com</span></td><td class="num"><a class="btn btn-sm" href="employee-form.html">Ubah</a></td></tr>
+<tr><td class="mono">KAF-023</td><td><b>Maya Sari</b></td><td>Bidan</td><td><span class="badge b-info">Trainee</span></td><td>BRI <span class="muted mono">••••8808</span></td><td><span class="muted">maya.sari@example.com</span></td><td class="num"><a class="btn btn-sm" href="employee-form.html">Ubah</a></td></tr>
+<tr><td class="mono">KAF-024</td><td><b>Nanda Pratiwi</b></td><td>Bidan</td><td><span class="badge b-info">Trainee</span></td><td>BSI <span class="muted mono">••••9909</span></td><td><span class="muted">nanda.pratiwi@example.com</span></td><td class="num"><a class="btn btn-sm" href="employee-form.html">Ubah</a></td></tr>
+<tr><td class="mono">KAF-026</td><td><b>Joko</b></td><td>Instruktur Senam</td><td><span class="badge b-neutral">Paruh waktu</span></td><td>BRI <span class="muted mono">••••1010</span></td><td><span class="muted">joko@example.com</span></td><td class="num"><a class="btn btn-sm" href="employee-form.html">Ubah</a></td></tr>
+</tbody></table></div>
+<div class="pager"><span>Menampilkan 10 dari 26 karyawan</span><div class="pg"><button class="btn btn-sm" disabled>Sebelumnya</button><button class="btn btn-sm">Berikutnya</button></div></div>
+
+</main>
+</div>
+</body></html>

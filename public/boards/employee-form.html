@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Ubah karyawan</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>:root{--accent:#0f766e;--accent-ink:#ffffff} html,body{width:1440px;height:960px}</style>
+<link rel="stylesheet" href="../assets/site.css">
+</head><body>
+<div class="app">
+<aside class="side">
+  <div class="brand"><div class="brand-mark">AF</div><div><div class="brand-name">Klinik Al Fatih</div><div class="brand-sub">Penggajian</div></div></div>
+  <nav class="nav">
+    <div class="nav-group"><div class="nav-label">Data master</div>
+      <a href="employees.html" class="on">Karyawan</a>
+      <a href="#">Jabatan</a>
+      <a href="#">Komponen gaji</a>
+    </div>
+    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Transaksi</div>
+      <a href="payroll.html">Penggajian</a>
+      <a href="send.html">Kirim slip gaji</a>
+    </div>
+    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Sistem</div>
+      <a href="#">Pengguna</a>
+      <a href="#">Pengaturan</a>
+    </div>
+  </nav>
+  <div class="me"><div class="avatar">AD</div><div>Admin Klinik<small>Keluar</small></div></div>
+</aside>
+<main class="main">
+
+<div class="head"><div><div class="crumb"><a href="employees.html">Karyawan</a> / Ubah</div><h1>Maya Sari</h1><p>KAF-023, Bidan</p></div>
+  <div class="actions"><a class="btn" href="employees.html">Batal</a><a class="btn btn-primary" href="employees.html">Simpan</a></div></div>
+<div class="grid2" style="align-items:start">
+  <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+    <section class="card section"><h2>Data karyawan</h2>
+      <div class="grid2">
+        <div class="field"><label for="kode">Kode karyawan</label><input class="input" id="kode" value="KAF-023"></div>
+        <div class="field"><label for="status">Status kepegawaian</label><select class="select" id="status"><option>Trainee</option></select></div>
+      </div>
+      <div class="field"><label for="nama">Nama lengkap</label><input class="input" id="nama" value="Maya Sari"></div>
+      <div class="grid2">
+        <div class="field"><label for="jab">Jabatan</label><select class="select" id="jab"><option>Bidan</option></select></div>
+        <div class="field"><label for="masuk">Tanggal masuk</label><input class="input" id="masuk" placeholder="dd/mm/yyyy"></div>
+      </div>
+      <label class="check"><input type="checkbox" checked> Karyawan aktif</label>
+    </section>
+    <section class="card section"><h2>Kontak</h2>
+      <div class="field"><label for="email">Email</label><input class="input" id="email" type="email" value="maya.sari@example.com"></div>
+      <div class="field"><label for="hp">No. HP</label><input class="input" id="hp" placeholder="08xxxxxxxxxx"></div>
+    </section>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+    <section class="card section"><h2>Rekening bank</h2>
+      <div class="grid2">
+        <div class="field"><label for="bank">Bank</label><select class="select" id="bank"><option>BRI</option></select></div>
+        <div class="field"><label for="rek">No. rekening</label><input class="input mono" id="rek" value="0012345678901"></div>
+      </div>
+      <div class="field"><label for="an">Atas nama</label><input class="input" id="an" value="Maya Sari"></div>
+    </section>
+    <section class="card section"><h2>Komponen gaji bulanan</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Komponen</th><th>Jenis</th><th class="num">Jumlah</th><th></th></tr></thead>
+        <tbody>
+          <tr><td>Gaji Pokok</td><td><span class="badge b-success">Penerimaan</span></td><td class="num">Rp 1.500.000</td><td class="num"><button class="btn btn-sm btn-link">Hapus</button></td></tr>
+          <tr><td>Potongan Lain-lain</td><td><span class="badge b-danger">Potongan</span></td><td class="num">Rp 300.000</td><td class="num"><button class="btn btn-sm btn-link">Hapus</button></td></tr>
+        </tbody></table></div>
+      <div><button class="btn btn-sm">+ Tambah komponen</button></div>
+    </section>
+  </div>
+</div>
+
+</main>
+</div>
+</body></html>

@@ -1,0 +1,31 @@
+/* Hosted version: supplies the theme variables the design canvas normally injects,
+   and lets each screen scroll like a normal web page. */
+:root {
+  color-scheme: light dark;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --border-radius-sm: 4px; --border-radius-md: 6px; --border-radius-lg: 10px;
+  --color-background-primary: #ffffff; --color-background-secondary: #f6f7f8; --color-background-tertiary: #eceef0;
+  --color-text-primary: #1b1f23; --color-text-secondary: #5b6570;
+  --color-border-primary: #c7cdd3; --color-border-secondary: #e1e5e8; --color-border-danger: #d14343;
+  --color-background-info: #e0efff; --color-text-info: #0b5cad;
+  --color-background-danger: #fde8e8; --color-text-danger: #b42318;
+  --color-background-success: #e3f4e7; --color-text-success: #1a6b32;
+  --color-background-warning: #fff1d6; --color-text-warning: #8a5300;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background-primary: #16191b; --color-background-secondary: #1d2124; --color-background-tertiary: #272c30;
+    --color-text-primary: #e8ecef; --color-text-secondary: #a3adb5;
+    --color-border-primary: #475258; --color-border-secondary: #2d3438; --color-border-danger: #e5645a;
+    --color-background-info: #12324d; --color-text-info: #7ab8f5;
+    --color-background-danger: #4a1d1d; --color-text-danger: #ff8a80;
+    --color-background-success: #1b3a24; --color-text-success: #7bd48f;
+    --color-background-warning: #4a3512; --color-text-warning: #f0b84a;
+  }
+}
+html, body { width: auto; height: auto; min-height: 100%; }
+body { overflow: auto; }
+.app { height: auto; min-height: 100vh; min-width: 1100px; }
+.side { position: sticky; top: 0; height: 100vh; align-self: start; }
+.main { overflow: visible; }
