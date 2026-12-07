@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Pengaturan</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>:root{--accent:#0f766e;--accent-ink:#ffffff} html,body{width:1440px;height:960px}</style>
+<link rel="stylesheet" href="../assets/site.css">
+</head><body>
+<div class="app">
+<aside class="side">
+  <div class="brand"><div class="brand-mark">AF</div><div><div class="brand-name">Klinik Al Fatih</div><div class="brand-sub">Penggajian</div></div></div>
+  <nav class="nav">
+    <div class="nav-group"><div class="nav-label">Data master</div>
+      <a href="employees.html">Karyawan</a>
+      <a href="positions.html">Jabatan</a>
+    </div>
+    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Transaksi</div>
+      <a href="payroll.html">Penggajian</a>
+      <a href="send.html">Kirim slip gaji</a>
+    </div>
+    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Sistem</div>
+      <a href="settings.html" class="on">Pengaturan</a>
+    </div>
+  </nav>
+  <div class="me"><div class="avatar">AD</div><div>Admin Klinik<small>Keluar</small></div></div>
+</aside>
+<main class="main">
+
+<div class="head"><div><h1>Pengaturan</h1></div>
+  <div class="actions"><button class="btn btn-primary">Simpan</button></div></div>
+<div class="grid2" style="align-items:start">
+  <section class="card section"><h2>Email slip gaji</h2>
+    <div class="field"><label for="sub">Subjek</label><input class="input" id="sub" value="Slip Gaji {{bulan}} {{tahun}} - {{nama}}"></div>
+    <div class="field"><label for="body">Isi email</label><textarea class="input textarea" id="body" rows="9">Yth. {{nama}},
+
+Terlampir slip gaji Anda untuk periode {{bulan}} {{tahun}}. Jika ada pertanyaan, silakan hubungi bagian keuangan klinik.
+
+Terima kasih.
+Manajemen Klinik Al Fatih</textarea></div>
+    <div class="chips"><span class="muted">Sisipkan</span><button class="btn btn-sm mono">{{nama}}</button><button class="btn btn-sm mono">{{bulan}}</button><button class="btn btn-sm mono">{{tahun}}</button></div>
+  </section>
+  <section class="card section"><h2>Slip gaji</h2>
+    <div class="field"><label for="klinik">Nama klinik</label><input class="input" id="klinik" value="Klinik Al Fatih"></div>
+    <div class="field"><label for="jab">Jabatan penandatangan</label><input class="input" id="jab" value="Manajemen / Bendahara"></div>
+    <div class="field"><label for="ttd">Nama penandatangan</label><input class="input" id="ttd" value="Sari Wulandari"></div>
+  </section>
+</div>
+
+</main>
+</div>
+</body></html>
