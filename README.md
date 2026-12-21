@@ -1,19 +1,35 @@
-# Klinik Al Fatih, payroll mockup
+# Klinik Al Fatih payroll
 
-Static mockup of the payroll admin dashboard plus the database ERD, behind a single shared password.
+Next.js App Router with PostgreSQL, Node 22.12+ and npm. The web app uses individual accounts. Old shared passwords and Python session cookies have no authority.
 
-- `public/boards/` the five dashboard screens (employees, edit employee, payroll, send payslips, payslip preview)
-- `public/erd/` the database diagram
-- `server.py` serves `public/` and asks for the password (Python 3, no dependencies)
+## Access
 
-## Run
+| Role | Read payroll and salary lines | Employees and bank details | Edit and finalize payroll | Slips and settings | Accounts, audit and schema |
+| --- | --- | --- | --- | --- | --- |
+| Viewer | Yes | No | No | No | No |
+| Admin | Yes | Yes | Yes | Yes | No |
+| Super Admin | Yes | Yes | Yes | Yes | Yes |
 
-```sh
-PASSWORD='...' SESSION_SECRET="$(openssl rand -hex 32)" python3 server.py   # http://127.0.0.1:4567
-```
+Viewer sees **all employees' names and pay**, including drafts. Reserve this role for authorized reviewers. All roles can change their own password. Employee job titles are independent of login accounts. Importing staff never creates logins.
 
-`PASSWORD` and `SESSION_SECRET` are required. `HOST` and `PORT` are optional. Keep them in a `.env` that is not committed.
+The account menu is in the upper right. Under Akun, a Super Admin can create users, change roles, reset passwords and suspend access. Changes revoke the target's sessions. A Super Admin cannot edit their own access or suspend themselves. Changing your password signs you out everywhere. Sessions expire after eight hours. Ten failed attempts in ten minutes throttle login for that email.
 
-## Deployed
+## Setup
 
-Runs on the VM as the systemd unit `klinik-payroll-mock`, listening on `127.0.0.1:4567`, with the env file at `/opt/klinik-alfatih-payroll-mock/.env`.
+1. Run `npm ci`. Create an empty, dedicated PostgreSQL database with a migration owner and a separate login called `clinic_app`. For existing installations first back up the database and verify it matches the original schema. Resolve case-insensitive duplicate account emails, job titles and employee codes.
+2. Set `DATABASE_URL` in the migration shell to the migration owner's URI. Supply `OWNER_EMAIL` and `OWNER_PASSWORD` from a private secret source for this step only. Run `npm run db:init` once. Use `npm run db:init -- --demo` only on a fresh local database to include 26 fictional employees. Use `npm run db:init -- --existing` for the original PostgreSQL schema. Existing users with placeholder or incompatible password hashes need a Super Admin reset.
+3. Run `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/runtime.sql` as the database owner. Remove the migration and bootstrap credentials from the app environment. Copy `.env.example` to `.env.local`, set the runtime database URL for clinic_app, and set APP_ORIGIN to the exact browser origin without a trailing slash. Use HTTPS behind a reverse proxy on a hosted deployment. Only the runtime credentials belong in the deployed environment.
+4. Run `npm run build` then `npm start`. Open http://127.0.0.1:3467/login locally. The default bind is loopback. A proxy must forward to this port. Use `npm run dev` for development.
+5. Sign in with the initial owner's email and password. Create named accounts in Akun. Use Profil saya to rotate credentials. Keep at least one active owner. No default passwords or public registration.
+
+The schema scripts run together in a transaction. The migration script also accepts a local, gitignored .local/migration.env. The app does not load that file. DB sessions store only token digests. Requests that mutate data must use POST, JSON and the configured origin. The browser receives role-specific server projections. Account and payroll changes are logged in audit_logs.
+
+## Payroll
+
+CSV imports use public/karyawan.csv and commit in one transaction. Store account numbers as text. New periods snapshot active employees and their default amounts. Copying takes the preceding calendar month's lines when available. Once finalized the period is locked. Current employees and previously issued payroll snapshots are separate.
+
+Mail is off by default. To queue real payslips, configure MAIL_ENABLED=true on the app and worker, MAIL_FROM and SMTP_URL (smtps://) on the worker. Run `npm run mail` to process queued messages. The worker attaches a plain text slip, refuses example.com, records sent or failed status, and only processes finalized periods. Test against a private mail sandbox before enabling delivery. An interruption between provider acceptance and database commit can produce a duplicate. Check provider logs before retrying.
+
+## Verification
+
+Run `npm run build` and then `npm test` with a disposable loopback PostgreSQL migration URL. Tests create and remove an isolated schema and launch a separate production server with mail disabled. No real messages are sent. Keep demo credentials and the local database directory out of Git.

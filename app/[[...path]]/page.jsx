@@ -1,0 +1,36 @@
+import { cookies } from 'next/headers'
+import { notFound, redirect } from 'next/navigation'
+import { pool } from '../../lib/db.mjs'
+import { currentUser, cookieName, can } from '../../lib/auth.mjs'
+import { pages, load } from '../../lib/payroll.mjs'
+import Dashboard from '../dashboard'
+export const dynamic = 'force-dynamic'
+export default async function Page({ params, searchParams }) {
+  const { path = [] } = await params
+  const user = await currentUser(pool, (await cookies()).get(cookieName)?.value)
+  if (!user) {
+    if (path[0] !== 'login') redirect('/login')
+    return <Dashboard />
+  }
+  const home = can(user, 'directory') ? 'employees' : 'payroll'
+  if (!path.length || path[0] === 'login') redirect('/' + home)
+  if (path[0] === 'boards') redirect('/' + home)
+  const [page] = path
+  if (path.length !== 1 || !Object.hasOwn(pages, page)) notFound()
+  if (!can(user, pages[page]))
+    return (
+      <main className="main">
+        <h1>Akses ditolak</h1>
+        <a href="/">Kembali</a>
+      </main>
+    )
+  const data = await load(pool, user, page, (await searchParams).period)
+  return (
+    <Dashboard
+      page={page}
+      user={user}
+      data={data}
+      allowed={Object.keys(pages).filter((p) => can(user, pages[p]))}
+    />
+  )
+}

@@ -1,0 +1,28 @@
+{
+  "name": "klinik-payroll",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1 -p 3467",
+    "build": "next build --webpack",
+    "start": "next start -H 127.0.0.1 -p 3467",
+    "test": "node --env-file-if-exists=.local/migration.env --test tests/*.test.mjs",
+    "db:init": "node --env-file-if-exists=.local/migration.env scripts/init.mjs",
+    "mail": "node --env-file=.env.local scripts/send.mjs"
+  },
+  "dependencies": {
+    "argon2": "^0.45.3",
+    "csv-parse": "^7.0.3",
+    "next": "^16.5.3",
+    "nodemailer": "^10.6.8",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}

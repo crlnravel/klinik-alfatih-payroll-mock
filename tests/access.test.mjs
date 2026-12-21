@@ -1,0 +1,298 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { setTimeout as wait } from 'node:timers/promises'
+import pg from 'pg'
+import argon2 from 'argon2'
+
+test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
+  assert(process.env.DATABASE_URL, 'Set DATABASE_URL to a local test database')
+  const schema = 'test_' + randomBytes(8).toString('hex')
+  const url = new URL(process.env.DATABASE_URL)
+  assert(['127.0.0.1', 'localhost'].includes(url.hostname))
+  const sql = new pg.Client({ connectionString: url.toString() })
+  await sql.connect()
+  await sql.query('CREATE SCHEMA ' + schema)
+  t.after(async () => {
+    await sql.query('DROP SCHEMA ' + schema + ' CASCADE')
+    await sql.end()
+  })
+  await sql.query('SET search_path TO ' + schema)
+  for (const file of ['schema', '002_access', 'seed_dummy'])
+    await sql.query(await readFile('db/' + file + '.sql', 'utf8'))
+  const password = randomBytes(16).toString('hex')
+  await sql.query('UPDATE users SET password_hash=$1', [
+    await argon2.hash(password),
+  ])
+  url.searchParams.set('options', '-c search_path=' + schema)
+  const port = String(35000 + Math.floor(Math.random() * 5000))
+  const origin = 'http://127.0.0.1:' + port
+  const child = spawn(
+    process.execPath,
+    ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', port],
+    {
+      env: {
+        ...process.env,
+        DATABASE_URL: url.toString(),
+        APP_ORIGIN: origin,
+        MAIL_ENABLED: 'false',
+      },
+      stdio: 'inherit',
+    },
+  )
+  t.after(async () => {
+    if (child.exitCode === null) {
+      child.kill()
+      await once(child, 'exit')
+    }
+  })
+  function send(action, body = {}, cookie = '', source = origin) {
+    return fetch(origin + '/api/' + action, {
+      method: 'POST',
+      headers: { origin: source, cookie, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  }
+  const get = (path, cookie = '') =>
+    fetch(origin + path, { headers: { cookie }, redirect: 'manual' })
+  for (let i = 0; i < 80; i++) {
+    try {
+      if ((await get('/login')).ok) break
+    } catch {}
+    await wait(120)
+  }
+  async function login(email, passwordValue = password) {
+    const r = await send('login', { email, password: passwordValue })
+    assert.equal(r.status, 200, 'login ' + email)
+    assert.match(r.headers.get('set-cookie'), /HttpOnly/i)
+    return r.headers.get('set-cookie').split(';')[0]
+  }
+  const owner = await login('admin@example.com')
+  const user = (role, name) => ({
+    name,
+    email: name + '@example.com',
+    password,
+    role,
+    active: true,
+  })
+  const viewer = user('VIEWER', 'viewer'),
+    admin = user('ADMIN', 'manager'),
+    other = user('SUPER_ADMIN', 'second')
+  for (const person of [viewer, admin, other]) {
+    assert.equal((await send('accounts', person, owner)).status, 200)
+    person.id = (
+      await sql.query('SELECT id FROM users WHERE email=$1', [person.email])
+    ).rows[0].id
+    delete person.password
+  }
+  const view = await login(viewer.email),
+    manage = await login(admin.email)
+  await t.test('anonymous and wrong origin', async () => {
+    assert.equal((await get('/accounts')).status, 307)
+    assert.equal((await send('position', { name: 'Any' })).status, 401)
+    assert.equal(
+      (await send('position', { name: 'Any' }, owner, 'https://other.invalid'))
+        .status,
+      403,
+    )
+    assert.equal((await get('/schema')).status, 401)
+    assert.equal(
+      (await send('login', { email: admin.email, password: 'wrong' })).status,
+      401,
+    )
+  })
+  await t.test(
+    'payroll reader cannot see contact details or write',
+    async () => {
+      const page = await (await get('/payroll', view)).text()
+      assert.match(page, /Budi Santoso/)
+      assert.doesNotMatch(
+        page,
+        /00987654|budi.santoso@|bank_account|Finalisasi periode|Tambah akun/,
+      )
+      for (const action of [
+        'accounts',
+        'employee',
+        'import',
+        'position',
+        'period',
+        'amounts',
+        'settings',
+        'finalize',
+        'send',
+      ])
+        assert.equal((await send(action, {}, view)).status, 403, action)
+      for (const path of [
+        '/employees',
+        '/accounts',
+        '/send',
+        '/positions',
+        '/settings',
+        '/assets/sample.js',
+        '/boards/employees.html',
+        '/db/seed_dummy.sql',
+      ])
+        assert.doesNotMatch(
+          await (await get(path, view)).text(),
+          /00987654|budi.santoso@|manager@example|Tambah akun/,
+        )
+      assert.equal((await get('/schema', view)).status, 403)
+    },
+  )
+  await t.test(
+    'operational admins can process a period but cannot change accounts',
+    async () => {
+      assert.equal(
+        (await send('accounts', { ...admin, role: 'SUPER_ADMIN' }, manage))
+          .status,
+        403,
+      )
+      assert.equal((await get('/schema', manage)).status, 403)
+      assert.equal((await get('/schema', owner)).status, 200)
+      const create = await send(
+        'period',
+        { year: 2027, month: 1, copy: true },
+        manage,
+      )
+      assert.equal(create.status, 200)
+      const { id: period } = await create.json()
+      const {
+        rows: [totals],
+      } = await sql.query(
+        'SELECT count(*),sum(net_pay) FROM payrolls WHERE period_id=$1',
+        [period],
+      )
+      assert.deepEqual(totals, { count: '26', sum: '51360000' })
+      const id = (
+        await sql.query('SELECT id FROM payrolls WHERE period_id=$1 LIMIT 1', [
+          period,
+        ])
+      ).rows[0].id
+      assert.equal(
+        (await send('amounts', { id, period, amounts: { 1: 500000 } }, manage))
+          .status,
+        200,
+      )
+      assert.equal((await send('finalize', { period }, manage)).status, 200)
+      assert.equal(
+        (await send('amounts', { id, period, amounts: {} }, manage)).status,
+        409,
+      )
+      assert.equal((await send('send', { period }, manage)).status, 409)
+      assert.equal(
+        (await send('position', { name: 'New job' }, manage)).status,
+        200,
+      )
+      const staff = {
+        code: 'KAF-027',
+        position: '1',
+        name: 'Anita',
+        email: 'anita@example.com',
+        status: 'PERMANENT',
+        number: '001001',
+      }
+      assert.equal(
+        (await send('import', { people: [staff, staff] }, manage)).status,
+        409,
+      )
+      assert.equal((await send('employee', staff, manage)).status, 200)
+      assert.match(await (await get('/employees', manage)).text(), /001001/)
+    },
+  )
+  await t.test('account validation, settings and expiry', async () => {
+    const invalid = { ...viewer, role: 'UNKNOWN' }
+    assert.equal((await send('accounts', invalid, owner)).status, 400)
+    assert.equal(
+      (
+        await send(
+          'accounts',
+          { ...user('ADMIN', 'dupe'), email: viewer.email.toUpperCase() },
+          owner,
+        )
+      ).status,
+      409,
+    )
+    const session = await login(other.email)
+    await sql.query(
+      "UPDATE sessions SET expires_at=now()-interval '1 minute' WHERE user_id=$1",
+      [other.id],
+    )
+    assert.equal((await get('/payroll', session)).status, 307)
+    const payload = {
+      clinic_name: 'Clinic',
+      slip_signer_name: 'Admin',
+      slip_signer_title: 'Director',
+      email_body: 'Hello',
+      email_subject: 'Slip',
+    }
+    assert.equal((await send('settings', payload, owner)).status, 200)
+    assert.match(await (await get('/settings', owner)).text(), /Director/)
+  })
+  await t.test('session invalidation, account status and reset', async () => {
+    assert.equal(
+      (await send('accounts', { ...admin, role: 'VIEWER' }, owner)).status,
+      200,
+    )
+    assert.equal(
+      (await send('position', { name: 'Forbidden' }, manage)).status,
+      401,
+    )
+    assert.equal(
+      (await send('accounts', { ...viewer, active: false }, owner)).status,
+      200,
+    )
+    assert.equal((await get('/payroll', view)).status, 307)
+    assert.equal(
+      (await send('login', { email: viewer.email, password })).status,
+      401,
+    )
+    const next = randomBytes(14).toString('hex')
+    assert.equal(
+      (await send('accounts', { ...viewer, password: next }, owner)).status,
+      200,
+    )
+    const changed = await login(viewer.email, next)
+    assert.equal(
+      (await send('password', { current: next, password }, changed)).status,
+      200,
+    )
+    assert.equal((await get('/payroll', changed)).status, 307)
+    const session = await login(viewer.email)
+    await send('logout', {}, session)
+    assert.equal((await get('/payroll', session)).status, 307)
+    assert.doesNotMatch(
+      JSON.stringify((await sql.query('SELECT * FROM audit_logs')).rows),
+      /argon2|password_hash/,
+    )
+  })
+  await t.test(
+    'no self lockout, and reciprocal concurrent deactivation leaves one owner',
+    async () => {
+      const first = {
+        id: '1',
+        email: 'admin@example.com',
+        name: 'Owner',
+        role: 'SUPER_ADMIN',
+        active: false,
+      }
+      assert.equal((await send('accounts', first, owner)).status, 400)
+      const second = await login(other.email)
+      const responses = await Promise.all([
+        send('accounts', first, second),
+        send('accounts', { ...other, active: false }, owner),
+      ])
+      assert.deepEqual(responses.map((r) => r.status).sort(), [200, 401])
+      assert.equal(
+        (
+          await sql.query(
+            "SELECT id FROM users WHERE role='SUPER_ADMIN' AND is_active",
+          )
+        ).rowCount,
+        1,
+      )
+    },
+  )
+})
