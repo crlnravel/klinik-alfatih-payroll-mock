@@ -1,29 +1,26 @@
 * {box-sizing:border-box}
-html,body {margin:0}
+html,@font-face {font-family:Outfit;src:url(outfit.ttf) format("truetype");font-weight:100 900;font-display:swap}
 body {
-  --ink:#22221e; --paper:#faf9f5; --panel:#fffefa; --line:#e1dfd7; --quiet:#66655d;
-  --tint:#f1efe9; --red:var(--accent); --serif:Georgia,"Times New Roman",serif;
-  font:14px/1.45 "Helvetica Neue",Arial,sans-serif;
-  color:var(--ink); background:var(--paper); accent-color:var(--red)
-}
-@media(prefers-color-scheme:dark){
-  body {--ink:#f3f2ea;--paper:#1d1d1b;--panel:#242421;--line:#42423d;--quiet:#bcbab2;--tint:#30302b;--red:#ff9776}
+  --ink:#101112; --paper:white; --panel:white; --line:#ebedef; --quiet:#5c6166;
+  --tint:#f7f9fa; --red:#161718; --serif:Outfit,sans-serif;
+  font:400 16px/1.4 Outfit,"Helvetica Neue",Arial,sans-serif; color-scheme:light;
+  color:var(--ink); background:#dfe2e5; accent-color:black
 }
 a {color:inherit}
 button,select,summary,.record {cursor:pointer}
 :focus-visible {outline:2px solid var(--red);outline-offset:2px}
 .skip:not(:focus) {position:absolute;clip-path:inset(100%)}
 .bar,.main {width:min(1120px,92%);margin:auto}
-header {border-bottom:1px solid var(--line)}
+header {font-size:15px}
 .bar,.brand,nav,nav a,.head,.actions,.toolbar,.check,.detail,.chips,.dialog-actions {
   display:flex;align-items:center;gap:12px
 }
-.bar {justify-content:space-between;min-height:76px}
+.bar {justify-content:space-between;min-height:52px}
 .brand {font:600 21px var(--serif);letter-spacing:-.8px}
-.brand i {width:29px;height:29px;background:var(--red);clip-path:polygon(35% 0,65% 0,65% 28%,85% 8%,100% 33%,72% 50%,100% 67%,85% 92%,65% 72%,65% 100%,35% 100%,35% 72%,15% 92%,0 67%,28% 50%,0 33%,15% 8%,35% 28%)}
+.brand i {width:29px;height:29px;background:#111;clip-path:polygon(35% 0,65% 0,65% 28%,85% 8%,100% 33%,72% 50%,100% 67%,85% 92%,65% 72%,65% 100%,35% 100%,35% 72%,15% 92%,0 67%,28% 50%,0 33%,15% 8%,35% 28%)}
 nav {gap:clamp(14px,2vw,32px)}
 nav a,.account a,summary {text-decoration:none;font-weight:500;color:var(--quiet)}
-nav a {height:76px;position:relative}
+nav a {height:52px;position:relative}
 nav a.on {color:var(--ink);font-weight:600}
 .on:after {content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--red)}
 nav a:hover,.account a:hover,summary:hover {color:var(--red)}
@@ -32,17 +29,17 @@ summary {list-style:none;padding:12px 0}
 summary:after,.reveal:after {content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 3px 3px 10px}
 .account div {position:absolute;right:0;z-index:3;display:grid;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 12px 36px #0001;width:180px}
 .account a {padding:12px}
-.main {display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding:46px 0}
+.main {display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding:30px;background:white;border-radius:28px;margin-bottom:40px}
 .head,.toolbar,.actions,.chips,.detail,.dialog-actions {flex-wrap:wrap}
 .head {justify-content:space-between;margin-bottom:6px}
 h1,h2,p,dl,dd {margin:0}
-h1,h2 {font:normal 50px/1.1 var(--serif);letter-spacing:-.045em}
+h1,h2 {font:normal 34px/1.1 var(--serif);letter-spacing:-.035em}
 h2 {font-size:27px}
 sup {font:500 15px Arial;color:var(--red);letter-spacing:0;vertical-align:top;display:inline-block;margin-top:6px}
 .crumb,.head p,.muted,.pager,dt,small,.help,.mono,.empty {color:var(--quiet);font-size:13px}
 .crumb {margin-bottom:10px}
 .btn,.select,.input {
-  border:1px solid var(--line);border-radius:8px;padding:0 15px;height:42px;
+  border:1px solid var(--line);border-radius:12px;padding:0 15px;height:44px;
   color:inherit;background:var(--panel);font:inherit;min-width:0
 }
 .btn {display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-weight:500}
@@ -50,12 +47,12 @@ sup {font:500 15px Arial;color:var(--red);letter-spacing:0;vertical-align:top;di
 .btn-sm {height:34px;font-size:13px}
 .btn-link {border-color:transparent;background:transparent;color:var(--quiet)}
 .btn:hover {background:var(--tint)}
-.btn-primary:hover {background:var(--accent);border-color:var(--accent);color:white}
+.btn-primary:hover {background:#303235;border-color:#303235;color:white}
 .menu-toggle {display:none}
 .search-box {position:relative;margin-right:auto}
 .search-box svg {position:absolute;left:13px;top:11px;color:var(--quiet)}
 .search {padding-left:42px;width:100%}
-.search-box {width:min(340px,100%)}
+.search-box {width:min(315px,100%)}
 .toolbar {gap:8px}
 .spacer {display:none}
 .stats {display:flex;gap:28px;align-items:center;flex-wrap:wrap;border-block:1px solid var(--line);padding:22px 0}
@@ -70,13 +67,13 @@ td,th {padding:10px;text-align:left}
 .tablewrap :is(td,th) {border-bottom:1px solid var(--line)}
 .tablewrap :is(td,th):first-child {padding-left:0}
 .tablewrap :is(td,th):last-child {padding-right:0}
-.tablewrap th {font-size:13px;font-weight:500;color:var(--quiet);padding-block:0 13px}
-.tablewrap b {font-weight:550}
+.tablewrap th {font-size:15px;font-weight:400;color:var(--ink);padding-block:12px}
+.tablewrap b {font-weight:430}
 .tablewrap small {display:block;font-size:12px}
 .num,.main:has(.payroll) :is(td,th):not(:first-child),.record td:last-child {text-align:right}
 .record td:last-child {width:55px}
-.record td:first-child {width:40%;font-size:15px}
-.record td {padding-block:6px}
+.record td:first-child {width:34%;font-size:16px}
+.record td {padding-block:10px}
 .record:hover,.record:has([aria-expanded=true]),.record+tr:not([hidden]) {background:var(--tint)}
 .record:hover .reveal,.record:has([aria-expanded=true]) .reveal {color:var(--red)}
 .reveal {width:44px;height:44px;background:none;color:var(--quiet);border:0}
@@ -115,16 +112,16 @@ textarea.input {height:auto;padding:12px;line-height:1.6}
   nav {display:none;order:3;width:100%;gap:0;flex-direction:column;align-items:stretch}
   .menu-toggle[aria-expanded=true]+nav {display:flex}
   nav a {height:44px}
-  .main {padding:26px 0}
+  .main {padding:20px}
   .stat b {font-size:17px}
   .payroll .stat:last-child b {font-size:26px}
 }
 @media(max-width:760px){
-  h1 {font-size:38px}
+  h1 {font-size:30px}
   .brand {font-size:18px;gap:7px}
   .brand i {width:22px;height:22px}
   .bar {gap:6px}
-  .bar button,summary {font-size:13px;padding:0 8px;line-height:42px}
+  .bar button,summary {font-size:13px;padding:0 8px;line-height:44px}
   .head,.actions,.toolbar {gap:8px}
   .head>div:first-child,.search-box {width:100%}
   .head {gap:18px}
@@ -140,7 +137,7 @@ textarea.input {height:auto;padding:12px;line-height:1.6}
   .record {display:grid;grid-template-columns:1fr auto 44px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
   .tablewrap .record td {width:auto;border:0;text-align:left!important;padding:0}
   .record td:last-child {grid-area:1/3/3/4}
-  .employees .record td:nth-child(2),.send .record td:nth-child(2) {grid-area:2/1;color:var(--quiet)}
+  .send .record td:nth-child(2) {grid-area:2/1;color:var(--quiet)}
   .record td:nth-child(3) {grid-area:1/2/3/3}
   .main:has(.payroll) .record td:nth-child(2),.main:has(.payroll) .record td:nth-child(3) {display:none}
   .main:has(.payroll) .record td:nth-child(4) {grid-area:1/2/3/3;font-size:14px}
@@ -163,4 +160,85 @@ textarea.input {height:auto;padding:12px;line-height:1.6}
   .brand i {width:16px;height:16px}
   summary {padding:0}
   .account div {right:-45px}
+}
+
+/* List controls */
+.tabs {display:flex;gap:3px;background:#f3f5f6;padding:4px;border-radius:10px}
+.tabs button,.bulk button {border:0;background:transparent;font:inherit;color:inherit}
+.tabs button {padding:6px 18px;border-radius:7px;color:var(--quiet)}
+.tabs [aria-pressed=true] {background:white;box-shadow:0 1px 5px #10182026;color:black}
+.search {border-radius:30px;border-color:#e1e3e5;padding-left:43px}
+.search-box svg {top:13px;left:16px}
+.filter {display:flex;align-items:center;gap:9px;position:relative}
+.filter select {appearance:none;border:0;background:transparent;field-sizing:content;padding:0 10px 0 31px}
+.filter svg {position:absolute;pointer-events:none}
+.btn-primary {border-radius:30px}
+.tablewrap th {background:#f3f5f6;border:0}
+.tablewrap th:first-child {border-radius:12px 0 0 0}
+.tablewrap th:last-child {border-radius:0 12px 0 0}
+.tablewrap :is(td,th):first-child {padding-left:16px}
+.tablewrap :is(td,th):last-child {padding-right:10px}
+.employees .record td:first-child {width:21%}
+.code input {width:19px;height:19px;vertical-align:middle;margin:0 32px 2px 0;cursor:pointer}
+.employees th:first-child {padding-left:67px}
+.employees th:last-child {padding-block:8px;text-align:center}
+.add {display:inline-grid;place-items:center;text-decoration:none;color:white;background:black;border-radius:100%;width:34px;height:34px;font-size:26px;font-weight:250;line-height:1}
+.add:hover {background:#343434}
+.badge {display:inline-block;border-radius:5px;background:#f1f3f4;color:#353a3d;padding:4px 9px;font-size:14px;font-weight:400}
+.b-success,.record[data-status="Tetap"] .badge {background:#dbffd0;color:#204a1c}
+.b-info {background:#bce4ff;color:#164366}
+.b-warning {background:#ffedaf;color:#694000}
+.b-danger {background:#ffe1d5;color:#a33208}
+.badge:before {display:none}
+.bulk:not([hidden]) {display:flex;align-items:center;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:4;padding:7px 14px;background:black;color:white;border-radius:40px;box-shadow:0 5px 16px #0003;white-space:nowrap}
+.bulk button {padding:7px 18px}
+.bulk .clear {font-size:23px;padding:0 12px 2px 4px}
+.bulk span,.bulk .inspect {border-right:1px solid #444;padding-right:20px}
+.bulk .inspect {color:#ffda55}
+.bulk button:hover {text-decoration:underline}
+.employees:has(input:checked) {margin-bottom:104px}
+.stats {background:#f4f6f7;border:none;border-radius:18px;padding:16px;justify-content:space-around}
+.payroll .stat:last-child {background:#ffcc0b;padding:14px 22px;border-radius:14px}
+.payroll .stat:last-child span {color:#463800}
+@media(max-width:760px) {
+  .main {width:96%;padding:16px 12px;border-radius:20px;gap:16px}
+  .tabs {width:100%;justify-content:space-between}
+  .tabs button {padding:7px 4px;font-size:13px;flex:auto}
+  .employees .toolbar {flex-wrap:nowrap;padding-right:46px}
+  .employees {position:relative}
+  .employees thead tr,.employees thead th:last-child {display:block;background:none;padding:0}
+  .employees thead th:not(:last-child) {display:none}
+  .employees.main:has(.record) thead {display:block;position:absolute;top:135px;right:13px}
+  .employees .search-box {flex:1;min-width:0}
+  .employees .search {font-size:14px;min-width:0}
+  .filter select {max-width:110px;font-size:14px;padding-right:0}
+  .employees .record {grid-template-columns:30px 1fr auto 28px}
+  .employees .record .code {grid-area:1/1/3/2;padding:0}
+  .code span {display:none}
+  .code input {margin:0}
+  .employees .record td:nth-child(2) {grid-area:1/2;font-size:14px}
+  .employees .record td:nth-child(3) {grid-area:2/2;color:var(--quiet)}
+  .employees .record td:nth-child(4) {grid-area:1/3/3/4}
+  .employees .record td:last-child {grid-area:1/4/3/5;padding:0}
+  .employees .reveal {width:28px}
+  .badge {font-size:12px;padding:3px 5px}
+  .bulk:not([hidden]) {font-size:13px;padding:5px 10px}
+  .bulk button,.bulk span,.bulk .inspect {padding:10px 8px}
+  .stats {gap:10px;padding:9px}
+  .payroll .stat:last-child {padding:9px}
+  .stat b,.payroll .stat:last-child b {font-size:14px}
+  .tablewrap :is(td,th):first-child {padding-left:2px}
+  .tablewrap :is(td,th):last-child {padding-right:2px}
+  .section {padding:12px}
+}
+[hidden] {display:none!important}
+@media(max-width:760px) {
+  .employees .record td.code {width:30px}
+  .employees .toolbar {padding-right:0}
+  .employees.main:has(.record) thead {display:none}
+  .employees .toolbar .add {flex:none}
+}
+@media(min-width:761px) {
+  .employees .toolbar .add {display:none}
+  .employees .detail .compact-only {display:none}
 }
