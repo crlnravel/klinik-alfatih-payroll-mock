@@ -148,8 +148,6 @@ textarea.input {height:auto;padding:12px;line-height:1.6}
 @media(max-width:760px) {
   .main:has(.payroll) .record td:nth-child(4):before {content:"Bersih";display:block;color:var(--quiet);font-size:11px;text-align:right}
   .main:has(.payroll) .record td:nth-child(4) {text-align:right!important}
-  .positions .tablewrap td:last-child {white-space:normal;text-align:right}
-  .positions .tablewrap .btn {font-size:12px}
 }
 @media(max-width:355px) {
   .brand {font-size:16px}
@@ -306,8 +304,9 @@ textarea.input {height:auto;padding:12px;line-height:1.6}
   :is(.positions,.employee-form) .tablewrap td:last-child {grid-area:2/2;display:flex;justify-content:flex-end}
   .positions td:nth-child(2) {grid-area:2/1;color:var(--quiet)}
   .positions td:nth-child(2):after {content:" karyawan"}
-  .positions td:nth-child(3),.employee-form td:nth-child(2) {justify-self:end}
-  .positions .tablewrap .btn {font-size:13px}
+  .positions .tablewrap tbody td:last-child {grid-area:1/2/3/3;align-self:center}
+  .employee-form td:nth-child(2) {justify-self:end}
+  .positions .tablewrap .btn {padding-inline:14px;font-size:14px}
   .detail .muted,.detail dt,.tablewrap small {font-size:13px}
   .employees .detail dd {min-height:36px}
   .employees .detail dl {gap:6px 16px}
@@ -426,4 +425,12 @@ button:disabled {cursor:default;opacity:.4}
   .employee-form .head h1,.slip-preview .head h1 {font-size:22px}
   #import-dialog {padding:16px}
   #import-dialog .dialog-actions {gap:6px}
+}
+
+@media(min-width:761px) {
+  .positions table {table-layout:fixed}
+  .positions th:first-child {width:52%}
+  .positions th:last-child {width:18%}
+  .positions .tablewrap :is(td,th) {padding:12px 18px}
+  .positions .tablewrap td:last-child {text-align:right}
 }
