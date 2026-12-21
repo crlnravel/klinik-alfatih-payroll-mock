@@ -1,32 +1,13 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><title>Pratinjau slip gaji</title>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pratinjau slip gaji</title>
 <link rel="stylesheet" href="../assets/app.css">
-<style>:root{--accent:#0f766e;--accent-ink:#ffffff} html,body{width:1440px;height:1000px}</style>
+<style>:root{--accent:#c63e1a;--accent-ink:#ffffff} html,body{width:1440px;height:1000px}</style>
 <link rel="stylesheet" href="../assets/site.css">
-</head><body>
+<script defer src="../assets/app.js"></script></head><body>
+<a class="skip" href="#main">Ke konten</a>
 <div class="app">
-<aside class="side">
-  <div class="brand"><div class="brand-mark">AF</div><div><div class="brand-name">Klinik Al Fatih</div><div class="brand-sub">Penggajian</div></div></div>
-  <nav class="nav">
-    <div class="nav-group"><div class="nav-label">Data master</div>
-      <a href="employees.html">Karyawan</a>
-      <a href="positions.html">Jabatan</a>
-    </div>
-    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Transaksi</div>
-      <a href="payroll.html">Penggajian</a>
-      <a href="send.html" class="on">Kirim slip gaji</a>
-    </div>
-    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Sistem</div>
-      <a href="settings.html">Pengaturan</a>
-    </div>
-    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Lainnya</div>
-      <a href="/">Menu utama</a>
-      <a href="../erd.html">Skema database</a>
-    </div>
-  </nav>
-  <div class="me"><div class="avatar">AD</div><div>Admin Klinik<small>Keluar</small></div></div>
-</aside>
-<main class="main">
+<header><div class="bar"><div class="brand"><i aria-hidden="true"></i>Klinik Al Fatih</div><button class="menu-toggle btn" aria-expanded="false" aria-controls="navigation">Menu</button><nav id="navigation"><a href="employees.html">Karyawan</a><a href="positions.html">Jabatan</a><a href="payroll.html">Penggajian</a><a href="send.html" class="on" aria-current="page">Kirim slip gaji</a><a href="settings.html">Pengaturan</a></nav><details class="account"><summary>Admin Klinik</summary><div><a href="/">Menu utama</a><a href="../erd.html">Skema database</a><a href="/logout">Keluar</a></div></details></div></header>
+<main class="main slip-preview" id="main">
 
 <div class="head"><div><div class="crumb"><a href="send.html">Kirim slip gaji</a> / Pratinjau</div><h1>Pratinjau slip, Rina Marlina</h1></div>
   <div class="actions"><a class="btn" href="send.html">Kembali</a><a class="btn btn-primary" href="send.html">Kirim email</a></div></div>

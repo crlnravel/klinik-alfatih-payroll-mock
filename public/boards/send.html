@@ -1,57 +1,46 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><title>Kirim slip gaji</title>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kirim slip gaji</title>
 <link rel="stylesheet" href="../assets/app.css">
-<style>:root{--accent:#0f766e;--accent-ink:#ffffff} html,body{width:1440px;height:1060px}</style>
+<style>:root{--accent:#c63e1a;--accent-ink:#ffffff} html,body{width:1440px;height:1060px}</style>
 <link rel="stylesheet" href="../assets/site.css">
-</head><body>
+<script defer src="../assets/app.js"></script></head><body>
+<a class="skip" href="#main">Ke konten</a>
 <div class="app">
-<aside class="side">
-  <div class="brand"><div class="brand-mark">AF</div><div><div class="brand-name">Klinik Al Fatih</div><div class="brand-sub">Penggajian</div></div></div>
-  <nav class="nav">
-    <div class="nav-group"><div class="nav-label">Data master</div>
-      <a href="employees.html">Karyawan</a>
-      <a href="positions.html">Jabatan</a>
-    </div>
-    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Transaksi</div>
-      <a href="payroll.html">Penggajian</a>
-      <a href="send.html" class="on">Kirim slip gaji</a>
-    </div>
-    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Sistem</div>
-      <a href="settings.html">Pengaturan</a>
-    </div>
-    <div class="nav-group" style="margin-top:16px"><div class="nav-label">Lainnya</div>
-      <a href="/">Menu utama</a>
-      <a href="../erd.html">Skema database</a>
-    </div>
-  </nav>
-  <div class="me"><div class="avatar">AD</div><div>Admin Klinik<small>Keluar</small></div></div>
-</aside>
-<main class="main">
+<header><div class="bar"><div class="brand"><i aria-hidden="true"></i>Klinik Al Fatih</div><button class="menu-toggle btn" aria-expanded="false" aria-controls="navigation">Menu</button><nav id="navigation"><a href="employees.html">Karyawan</a><a href="positions.html">Jabatan</a><a href="payroll.html">Penggajian</a><a href="send.html" class="on" aria-current="page">Kirim slip gaji</a><a href="settings.html">Pengaturan</a></nav><details class="account"><summary>Admin Klinik</summary><div><a href="/">Menu utama</a><a href="../erd.html">Skema database</a><a href="/logout">Keluar</a></div></details></div></header>
+<main class="main send" id="main">
 
 <div class="head"><div><h1>Kirim slip gaji</h1></div>
-  <div class="actions"><select class="select" aria-label="Periode"><option>Desember 2026</option></select><span class="badge b-success">Final</span><button class="btn btn-primary">Kirim ke semua yang siap (23)</button></div></div>
+  <div class="actions"><select class="select" aria-label="Periode"><option>Desember 2026</option></select><span class="badge b-success">Final</span><button class="btn btn-primary">Kirim 23 slip</button></div></div>
 <div class="stats">
   <div class="stat"><span>Total slip</span><b>26</b></div>
   <div class="stat"><span>Terkirim</span><b>2</b></div>
   <div class="stat"><span>Siap dikirim</span><b>23</b></div>
   <div class="stat"><span>Gagal</span><b>1</b></div>
 </div>
-<div class="toolbar"><input class="input search" type="search" placeholder="Cari nama karyawan" aria-label="Cari karyawan"><select class="select" aria-label="Status kirim"><option>Semua status</option></select></div>
-<div class="tablewrap"><table>
-<thead><tr><th>Nama</th><th>Email</th><th class="num">Gaji bersih</th><th>Status kirim</th><th></th></tr></thead>
+<div class="toolbar"><label class="search-box"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"/></svg><input class="input search" type="search" placeholder="Cari nama karyawan" aria-label="Cari karyawan"></label><select class="select" aria-label="Status kirim"><option>Semua status</option></select></div>
+<div class="tablewrap"><table><thead><tr><th>Karyawan</th><th>Gaji bersih</th><th>Status kirim</th><th></th></tr></thead>
 <tbody>
-<tr><td class="sub"><b>Budi Santoso</b><small>Pimpinan/Direktur</small></td><td>budi.santoso@example.com</td><td class="num">7.500.000</td><td><span class="badge b-info">Siap dikirim</span></td><td class="num"><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></td></tr>
-<tr><td class="sub"><b>dr. Ayu Lestari</b><small>Dokter Umum</small></td><td>ayu.lestari@example.com</td><td class="num">5.080.000</td><td><span class="badge b-info">Siap dikirim</span></td><td class="num"><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></td></tr>
-<tr><td class="sub"><b>Sari Wulandari</b><small>KTU/Bendahara</small></td><td>sari.wulandari@example.com</td><td class="num">4.250.000</td><td><span class="badge b-success">Terkirim</span> <span class="muted">5 Des 2026, 09:12</span></td><td class="num"><a class="btn btn-sm" href="slip-preview.html">Kirim ulang</a></td></tr>
-<tr><td class="sub"><b>Dewi Anggraini</b><small>Apoteker</small></td><td>dewi.anggraini@example.com</td><td class="num">2.219.000</td><td><span class="badge b-danger">Gagal</span> <span class="muted">Alamat ditolak server email</span></td><td class="num"><a class="btn btn-sm" href="slip-preview.html">Coba lagi</a></td></tr>
-<tr><td class="sub"><b>Rina Marlina</b><small>Perawat</small></td><td>rina.marlina@example.com</td><td class="num">2.619.000</td><td><span class="badge b-info">Siap dikirim</span></td><td class="num"><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></td></tr>
-<tr><td class="sub"><b>Fitri Handayani</b><small>Bidan</small></td><td>fitri.handayani@example.com</td><td class="num">2.469.000</td><td><span class="badge b-info">Siap dikirim</span></td><td class="num"><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></td></tr>
-<tr><td class="sub"><b>Lestari Putri</b><small>Kasir</small></td><td>lestari.putri@example.com</td><td class="num">2.050.000</td><td><span class="badge b-success">Terkirim</span> <span class="muted">5 Des 2026, 09:12</span></td><td class="num"><a class="btn btn-sm" href="slip-preview.html">Kirim ulang</a></td></tr>
-<tr><td class="sub"><b>Maya Sari</b><small>Bidan</small></td><td>maya.sari@example.com</td><td class="num">1.500.000</td><td><span class="badge b-info">Siap dikirim</span></td><td class="num"><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></td></tr>
-<tr><td class="sub"><b>Nanda Pratiwi</b><small>Bidan</small></td><td>nanda.pratiwi@example.com</td><td class="num">1.280.000</td><td><span class="badge b-info">Siap dikirim</span></td><td class="num"><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></td></tr>
-<tr><td class="sub"><b>Joko</b><small>Instruktur Senam</small></td><td>joko@example.com</td><td class="num">150.000</td><td><span class="badge b-info">Siap dikirim</span></td><td class="num"><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></td></tr>
-</tbody></table></div>
-<div class="pager"><span>Menampilkan 10 dari 26 karyawan</span><div class="pg"><button class="btn btn-sm" disabled>Sebelumnya</button><button class="btn btn-sm">Berikutnya</button></div></div>
+<tr class="record" data-status="Siap dikirim"><td><b>Budi Santoso</b><small>Pimpinan/Direktur</small></td><td>7.500.000</td><td><span class="badge b-info">Siap dikirim</span></td><td><button class="reveal" aria-label="Rincian Budi Santoso  Pimpinan/Direktur" aria-expanded="false" aria-controls="detail1"></button></td></tr>
+<tr hidden id="detail1"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>budi.santoso@example.com</dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></div></td></tr>
+<tr class="record" data-status="Siap dikirim"><td><b>dr. Ayu Lestari</b><small>Dokter Umum</small></td><td>5.080.000</td><td><span class="badge b-info">Siap dikirim</span></td><td><button class="reveal" aria-label="Rincian dr. Ayu Lestari  Dokter Umum" aria-expanded="false" aria-controls="detail2"></button></td></tr>
+<tr hidden id="detail2"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>ayu.lestari@example.com</dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></div></td></tr>
+<tr class="record" data-status="Terkirim"><td><b>Sari Wulandari</b><small>KTU/Bendahara</small></td><td>4.250.000</td><td><span class="badge b-success">Terkirim</span></td><td><button class="reveal" aria-label="Rincian Sari Wulandari  KTU/Bendahara" aria-expanded="false" aria-controls="detail3"></button></td></tr>
+<tr hidden id="detail3"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>sari.wulandari@example.com</dd></div><div><dt>Keterangan</dt><dd><span class="muted">5 Des 2026, 09:12</span></dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Kirim ulang</a></div></td></tr>
+<tr class="record" data-status="Gagal"><td><b>Dewi Anggraini</b><small>Apoteker</small></td><td>2.219.000</td><td><span class="badge b-danger">Gagal</span></td><td><button class="reveal" aria-label="Rincian Dewi Anggraini  Apoteker" aria-expanded="false" aria-controls="detail4"></button></td></tr>
+<tr hidden id="detail4"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>dewi.anggraini@example.com</dd></div><div><dt>Keterangan</dt><dd><span class="muted">Alamat ditolak server email</span></dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Coba lagi</a></div></td></tr>
+<tr class="record" data-status="Siap dikirim"><td><b>Rina Marlina</b><small>Perawat</small></td><td>2.619.000</td><td><span class="badge b-info">Siap dikirim</span></td><td><button class="reveal" aria-label="Rincian Rina Marlina  Perawat" aria-expanded="false" aria-controls="detail5"></button></td></tr>
+<tr hidden id="detail5"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>rina.marlina@example.com</dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></div></td></tr>
+<tr class="record" data-status="Siap dikirim"><td><b>Fitri Handayani</b><small>Bidan</small></td><td>2.469.000</td><td><span class="badge b-info">Siap dikirim</span></td><td><button class="reveal" aria-label="Rincian Fitri Handayani  Bidan" aria-expanded="false" aria-controls="detail6"></button></td></tr>
+<tr hidden id="detail6"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>fitri.handayani@example.com</dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></div></td></tr>
+<tr class="record" data-status="Terkirim"><td><b>Lestari Putri</b><small>Kasir</small></td><td>2.050.000</td><td><span class="badge b-success">Terkirim</span></td><td><button class="reveal" aria-label="Rincian Lestari Putri  Kasir" aria-expanded="false" aria-controls="detail7"></button></td></tr>
+<tr hidden id="detail7"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>lestari.putri@example.com</dd></div><div><dt>Keterangan</dt><dd><span class="muted">5 Des 2026, 09:12</span></dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Kirim ulang</a></div></td></tr>
+<tr class="record" data-status="Siap dikirim"><td><b>Maya Sari</b><small>Bidan</small></td><td>1.500.000</td><td><span class="badge b-info">Siap dikirim</span></td><td><button class="reveal" aria-label="Rincian Maya Sari  Bidan" aria-expanded="false" aria-controls="detail8"></button></td></tr>
+<tr hidden id="detail8"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>maya.sari@example.com</dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></div></td></tr>
+<tr class="record" data-status="Siap dikirim"><td><b>Nanda Pratiwi</b><small>Bidan</small></td><td>1.280.000</td><td><span class="badge b-info">Siap dikirim</span></td><td><button class="reveal" aria-label="Rincian Nanda Pratiwi  Bidan" aria-expanded="false" aria-controls="detail9"></button></td></tr>
+<tr hidden id="detail9"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>nanda.pratiwi@example.com</dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></div></td></tr>
+<tr class="record" data-status="Siap dikirim"><td><b>Joko</b><small>Instruktur Senam</small></td><td>150.000</td><td><span class="badge b-info">Siap dikirim</span></td><td><button class="reveal" aria-label="Rincian Joko  Instruktur Senam" aria-expanded="false" aria-controls="detail10"></button></td></tr>
+<tr hidden id="detail10"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>joko@example.com</dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></div></td></tr></tbody></table><p class="empty" hidden>Tidak ada hasil</p></div>
+<div class="pager"><span>Menampilkan 10 dari 26 karyawan</span></div>
 
 </main>
 </div>

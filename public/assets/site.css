@@ -26,6 +26,3 @@
 }
 html, body { width: auto; height: auto; min-height: 100%; }
 body { overflow: auto; }
-.app { height: auto; min-height: 100vh; min-width: 1100px; }
-.side { position: sticky; top: 0; height: 100vh; align-self: start; }
-.main { overflow: visible; }
