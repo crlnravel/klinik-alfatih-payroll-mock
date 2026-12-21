@@ -28,15 +28,81 @@ for (const row of rows) {
   }
 }
 const search = document.querySelector('.search')
-if (search) {
+const pager = document.querySelector('.pager')
+function setupPages() {
+  const positions = document.querySelector('.positions')
+  const items = positions ? [...document.querySelectorAll('tbody tr')] : rows.filter(row => !row.classList.contains('total'))
   const filters = [...document.querySelectorAll('.toolbar .select')]
-  const pager = document.querySelector('.pager span')
-  const initial = pager.textContent
+  const tabs = [...document.querySelectorAll('.tabs button')]
+  const pageSize = 10
+  let status = ''
+  const controls = document.createElement('div')
+  controls.className = 'pages'
+  pager.querySelector('span').setAttribute('aria-live','polite')
+  pager.append(controls)
   function field(row, filter) {
     return filter.ariaLabel === 'Jabatan' ? row.cells[2].textContent : row.dataset.status
   }
-  const tabs = [...document.querySelectorAll('.tabs button')]
-  let status = ''
+  function update(requested = 1, scroll = false) {
+    const term = search?.value.trim().toLowerCase() || ''
+    const matches = items.filter(row =>
+      (!status || row.dataset.status === status) &&
+      row.textContent.toLowerCase().includes(term) &&
+      filters.every(filter => !filter.value || filter.value === field(row, filter)))
+    const pages = Math.ceil(matches.length / pageSize)
+    const page = Math.max(1, Math.min(requested, pages))
+    const offset = (page - 1) * pageSize
+    const fragment = page > 1 ? '#page-' + page : ''
+    if (scroll || location.hash.startsWith('#page-') || location.hash === '#imported') {
+      history.replaceState(null, '', location.href.split('#')[0] + fragment)
+    }
+    const visible = new Set(matches.slice(offset, offset + pageSize))
+    for (const row of items) {
+      if (!positions && visible.has(row)) {
+        const link = row.nextElementSibling.querySelector('a')
+        if (link && link.getAttribute('href') !== '#') link.hash = fragment
+      }
+      row.hidden = !visible.has(row)
+      if (!positions && row.hidden) {
+        const check = row.querySelector('input')
+        if (check) check.checked = false
+        row.nextElementSibling.hidden = true
+        toggle(row.querySelector('.reveal'), false)
+      }
+    }
+    const empty = document.querySelector('.empty')
+    if (empty) empty.hidden = matches.length > 0
+    const total = document.querySelector('tfoot')
+    if (total) total.hidden = matches.length !== items.length
+    refreshSelection()
+    pager.hidden = !matches.length
+    pager.querySelector('span').textContent = (offset+1) + '–' + (offset+visible.size) + ' dari ' + matches.length + (positions ? ' jabatan' : ' karyawan')
+    controls.replaceChildren()
+    function addButton(label, target, disabled, current = false) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = label
+      button.disabled = disabled
+      if (current) button.setAttribute('aria-current','page')
+      button.ariaLabel = typeof label === 'number' ? 'Halaman ' + label : label
+      button.onclick = () => update(target, true)
+      controls.append(button)
+    }
+    if (pages > 1) {
+      addButton('Sebelumnya',page-1,page === 1)
+      for (let n=1;n<=pages;n++) {
+        if (n===1 || n===pages || Math.abs(n-page)<=1) addButton(n,n,false,n===page)
+        else if (n===2 || n===pages-1) controls.append('…')
+      }
+      addButton('Berikutnya',page+1,page === pages)
+    }
+    if (scroll) {
+      const table = document.querySelector('.tablewrap')
+      table.tabIndex = -1
+      table.focus({preventScroll:true})
+      table.scrollIntoView({block:'start'})
+    }
+  }
   for (const tab of tabs) {
     tab.onclick = () => {
       for (const item of tabs) item.setAttribute('aria-pressed', item === tab)
@@ -44,30 +110,13 @@ if (search) {
       update()
     }
   }
-  function update() {
-    let count = 0
-    const term = search.value.trim().toLowerCase()
-    for (const row of rows) {
-      row.hidden = (status && status !== row.dataset.status) || !row.textContent.toLowerCase().includes(term) ||
-        filters.some(filter => filter.value !== field(row, filter))
-      if (row.hidden) {
-        const check = row.querySelector("input")
-        if (check) check.checked = false
-        row.nextElementSibling.hidden = true
-        toggle(row.querySelector('.reveal'), false)
-      } else if (!row.classList.contains('total')) count++
-    }
-    document.querySelector('.empty').hidden = count > 0
-    refreshSelection()
-    pager.textContent = status || term || filters.some(f => f.value) ? count + ' hasil' : initial
-  }
   for (const filter of filters) {
-    filter.dataset.options = [filter.textContent, ...new Set(rows.map(row => field(row, filter)))].join('|')
-    filter.onchange = update
+    filter.dataset.options = [filter.textContent, ...new Set(items.map(row => field(row, filter)))].join('|')
+    filter.onchange = () => update()
   }
-  search.oninput = update
+  if (search) search.oninput = () => update()
+  update(location.hash === '#imported' ? Infinity : Number(location.hash.match(/^#page-(\d+)$/)?.[1]) || 1)
 }
-
 const bulk = document.querySelector('.bulk')
 const selected = () => rows.filter(row => row.querySelector('input:checked'))
 function refreshSelection() {
@@ -100,11 +149,13 @@ if (bulk) {
   }
 }
 
+if (pager) setupPages()
+
 // The add and edit views share the same form.
 if (document.querySelector('.employee-form')) {
   const params = new URLSearchParams(location.search)
   const adding = params.has('new')
-  const person = adding ? null : sampleStaff[params.get('id')] || sampleStaff['KAF-023']
+  const person = adding ? null : directory.get(params.get('id')) || sampleStaff['KAF-023']
   for (const input of document.querySelectorAll('.field [id]')) {
     const value = person?.[input.id] || ''
     if (input.matches('.select')) input.textContent = value || 'Pilih'
@@ -263,7 +314,7 @@ if (picker) {
 // Keep the mock period in the URL so Back, reload, and preview agree.
 const period = new URLSearchParams(location.search).get('period')
 const months = 'Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember'.split(' ')
-const createDialog = document.querySelector('.dialog-actions')
+const createDialog = document.querySelector('.dialog .dialog-actions')
 if (createDialog) {
   const month = document.querySelector('#bln')
   const year = document.querySelector('#thn')
@@ -288,7 +339,8 @@ if (picker || document.querySelector('.send,.slip-preview')) {
   const subject = document.querySelector('#sj')
   if (subject) subject.value = subject.value.replace('Desember 2026', text)
   for (const link of document.querySelectorAll('a[href^="send.html"],a[href^="slip-preview.html"],.new-period')) {
-    link.href = link.getAttribute('href').split('?')[0] + query
+    const target = link.getAttribute('href').split(/[?#]/)[0]
+    link.href = target + query + (link.dataset.employee ? '&id=' + link.dataset.employee : '') + link.hash
   }
   document.querySelector('nav a[href="payroll.html"]').href = payroll
   if (createDialog) createDialog.querySelector('a').href = payroll
@@ -304,5 +356,11 @@ if (picker || document.querySelector('.send,.slip-preview')) {
       links.insertBefore(current, links.lastElementChild)
     }
     current.setAttribute('aria-current', 'page')
+  }
+}
+
+if (/^#page-\d+$/.test(location.hash)) {
+  for (const link of document.querySelectorAll('.employee-form .head a, .slip-preview .head a')) {
+    link.hash = location.hash
   }
 }

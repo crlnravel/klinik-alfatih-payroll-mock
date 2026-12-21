@@ -3,6 +3,8 @@
 <link rel="stylesheet" href="../assets/app.css">
 <style>:root{--accent:#c63e1a;--accent-ink:#ffffff} html,body{width:1440px;height:1000px}</style>
 <link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/sample.js"></script>
+<script defer src="../assets/directory.js"></script>
 <script defer src="../assets/app.js"></script></head><body>
 <a class="skip" href="#main">Ke konten</a>
 <div class="app">
@@ -14,7 +16,7 @@
 <div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start">
   <section class="card" style="padding:28px;display:flex;flex-direction:column;gap:18px;background:#fff;color:#1b1f23">
     <div style="text-align:center"><div style="font-size:18px;font-weight:700">KLINIK AL FATIH</div><div style="font-size:15px;font-weight:700;margin-top:2px">SLIP GAJI</div><div style="color:#4b5563">Periode <span class="month">Desember 2026</span></div></div>
-    <div style="display:grid;grid-template-columns:150px 1fr;gap:4px 8px;font-size:14px">
+    <div class="slip-identity" style="display:grid;grid-template-columns:150px 1fr;gap:4px 8px;font-size:14px">
       <span>Nama Karyawan</span><b>Rina Marlina</b>
       <span>Jabatan</span><b>Perawat</b>
       <span>No. Rekening / Bank</span><b>009876545505 / BRI<button type="button" class="copy-number" data-number="009876545505" aria-label="Salin nomor rekening" title="Salin nomor rekening"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg></button></b>
@@ -34,9 +36,9 @@
         <tr><td style="background:#f3f4f6;color:#1b1f23"><b>Total Potongan</b></td><td class="num" style="background:#f3f4f6;color:#1b1f23"><b>31.000</b></td></tr>
       </tbody></table>
     </div>
-    <div style="text-align:center;border:1px solid #1b1f23;padding:12px"><div style="font-size:13px;color:#4b5563">GAJI BERSIH (TAKE HOME PAY)</div><div style="font-size:24px;font-weight:700">Rp 2.619.000</div></div>
+    <div style="text-align:center;border:1px solid #1b1f23;padding:12px"><div style="font-size:13px;color:#4b5563">GAJI BERSIH (TAKE HOME PAY)</div><div class="net-pay" style="font-size:24px;font-weight:700">Rp 2.619.000</div></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:14px;margin-top:4px">
-      <div>Penerima,<br><br><br><br>Rina Marlina</div>
+      <div>Penerima,<br><br><br><br><span class="recipient">Rina Marlina</span></div>
       <div>Tanggal: 7 <span class="month">Desember 2026</span><br>Manajemen / Bendahara,<br><br><br>Sari Wulandari</div>
     </div>
   </section>
