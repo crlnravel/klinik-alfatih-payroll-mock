@@ -9,15 +9,29 @@
 <header><div class="bar"><div class="brand"><i aria-hidden="true"></i>Klinik Al Fatih</div><button class="menu-toggle btn" aria-expanded="false" aria-controls="navigation">Menu</button><nav id="navigation"><a href="employees.html">Karyawan</a><a href="positions.html">Jabatan</a><a href="payroll.html" class="on" aria-current="page">Penggajian</a><a href="send.html">Kirim slip gaji</a><a href="settings.html">Pengaturan</a></nav><details class="account"><summary>Admin Klinik</summary><div><a href="/">Menu utama</a><a href="../erd.html">Skema database</a><a href="/logout">Keluar</a></div></details></div></header>
 <main class="main payroll" id="main">
 
-<div class="head"><div><h1>Penggajian</h1></div>
-  <div class="actions"><a class="btn" href="payroll-new-dialog.html">Buat periode baru</a><button type="button" class="select" aria-label="Periode" data-options="Desember 2026|Januari 2027" aria-haspopup="listbox" aria-expanded="false">Desember 2026</button><span class="badge b-warning">Draf</span><a class="btn btn-primary" href="send.html">Finalisasi periode</a></div></div>
+<div class="head period-head">
+  <div>
+    <h1>Penggajian</h1>
+    <div class="period-context">
+      <div class="period-picker">
+        <button type="button" class="period-trigger" aria-controls="period-links" aria-expanded="false" aria-label="Pilih periode, Desember 2026"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg><span class="month">Desember 2026</span></button>
+        <div id="period-links" hidden>
+          <a href="payroll.html" aria-current="page">Desember 2026</a><a href="payroll-january.html">Januari 2027</a>
+          <a href="payroll-new-dialog.html" class="new-period"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10 3v14M3 10h14"/></svg>Buat periode baru</a>
+        </div>
+      </div>
+      <span class="badge b-warning">Draf</span>
+    </div>
+  </div>
+  <a class="btn btn-primary finalize" href="send.html">Finalisasi periode</a>
+</div>
 <div class="stats payroll">
   <div class="stat"><span>Karyawan</span><b>26</b></div>
   <div class="stat"><span>Gaji kotor</span><b>Rp 52.400.000</b></div>
   <div class="stat"><span>Potongan</span><b>Rp 1.040.000</b></div>
   <div class="stat"><span>Total gaji bersih</span><b>Rp 51.360.000</b></div>
 </div>
-<div class="toolbar"><label class="search-box"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"/></svg><input class="input search" type="search" placeholder="Cari nama karyawan" aria-label="Cari karyawan"></label><button class="btn">Salin dari bulan lalu</button></div>
+<div class="toolbar"><label class="search-box"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"/></svg><input class="input search" type="search" placeholder="Cari nama karyawan" aria-label="Cari karyawan"></label></div>
 <div class="tablewrap"><table><thead><tr><th>Karyawan</th><th>Gaji kotor</th><th>Potongan</th><th>Gaji bersih</th><th></th></tr></thead>
 <tbody>
 <tr class="record" data-status=""><td><b>Budi Santoso</b><small>Pimpinan/Direktur</small></td><td><b>7.500.000</b></td><td>-</td><td><b>7.500.000</b></td><td><button class="reveal" aria-label="Rincian Budi Santoso  Pimpinan/Direktur" aria-expanded="false" aria-controls="detail1"></button></td></tr>

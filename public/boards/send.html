@@ -9,8 +9,16 @@
 <header><div class="bar"><div class="brand"><i aria-hidden="true"></i>Klinik Al Fatih</div><button class="menu-toggle btn" aria-expanded="false" aria-controls="navigation">Menu</button><nav id="navigation"><a href="employees.html">Karyawan</a><a href="positions.html">Jabatan</a><a href="payroll.html">Penggajian</a><a href="send.html" class="on" aria-current="page">Kirim slip gaji</a><a href="settings.html">Pengaturan</a></nav><details class="account"><summary>Admin Klinik</summary><div><a href="/">Menu utama</a><a href="../erd.html">Skema database</a><a href="/logout">Keluar</a></div></details></div></header>
 <main class="main send" id="main">
 
-<div class="head"><div><h1>Kirim slip gaji</h1></div>
-  <div class="actions"><span class="period">Desember 2026</span><span class="badge b-success">Final</span><button class="btn btn-primary">Kirim 23 slip</button></div></div>
+<div class="head period-head">
+  <div>
+    <h1>Kirim slip gaji</h1>
+    <div class="period-context">
+      <span class="period-date"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg><span class="month">Desember 2026</span></span>
+      <span class="badge b-success">Final</span>
+    </div>
+  </div>
+  <button class="btn btn-primary">Kirim 23 slip</button>
+</div>
 <div class="stats">
   <div class="stat"><span>Total slip</span><b>26</b></div>
   <div class="stat"><span>Terkirim</span><b>2</b></div>
@@ -25,7 +33,7 @@
 <tr class="record" data-status="Siap dikirim"><td><b>dr. Ayu Lestari</b><small>Dokter Umum</small></td><td>5.080.000</td><td><span class="badge b-info">Siap dikirim</span></td><td><button class="reveal" aria-label="Rincian dr. Ayu Lestari  Dokter Umum" aria-expanded="false" aria-controls="detail2"></button></td></tr>
 <tr hidden id="detail2"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>ayu.lestari@example.com</dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></div></td></tr>
 <tr class="record" data-status="Terkirim"><td><b>Sari Wulandari</b><small>KTU/Bendahara</small></td><td>4.250.000</td><td><span class="badge b-success">Terkirim</span></td><td><button class="reveal" aria-label="Rincian Sari Wulandari  KTU/Bendahara" aria-expanded="false" aria-controls="detail3"></button></td></tr>
-<tr hidden id="detail3"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>sari.wulandari@example.com</dd></div><div><dt>Keterangan</dt><dd><span class="muted">5 Des 2026, 09:12</span></dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Kirim ulang</a></div></td></tr>
+<tr hidden id="detail3"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>sari.wulandari@example.com</dd></div><div><dt>Keterangan</dt><dd><span class="muted">5 <span class="short-month">Des 2026</span>, 09:12</span></dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Kirim ulang</a></div></td></tr>
 <tr class="record" data-status="Gagal"><td><b>Dewi Anggraini</b><small>Apoteker</small></td><td>2.219.000</td><td><span class="badge b-danger">Gagal</span></td><td><button class="reveal" aria-label="Rincian Dewi Anggraini  Apoteker" aria-expanded="false" aria-controls="detail4"></button></td></tr>
 <tr hidden id="detail4"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>dewi.anggraini@example.com</dd></div><div><dt>Keterangan</dt><dd><span class="muted">Alamat ditolak server email</span></dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Coba lagi</a></div></td></tr>
 <tr class="record" data-status="Siap dikirim"><td><b>Rina Marlina</b><small>Perawat</small></td><td>2.619.000</td><td><span class="badge b-info">Siap dikirim</span></td><td><button class="reveal" aria-label="Rincian Rina Marlina  Perawat" aria-expanded="false" aria-controls="detail5"></button></td></tr>
@@ -33,7 +41,7 @@
 <tr class="record" data-status="Siap dikirim"><td><b>Fitri Handayani</b><small>Bidan</small></td><td>2.469.000</td><td><span class="badge b-info">Siap dikirim</span></td><td><button class="reveal" aria-label="Rincian Fitri Handayani  Bidan" aria-expanded="false" aria-controls="detail6"></button></td></tr>
 <tr hidden id="detail6"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>fitri.handayani@example.com</dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></div></td></tr>
 <tr class="record" data-status="Terkirim"><td><b>Lestari Putri</b><small>Kasir</small></td><td>2.050.000</td><td><span class="badge b-success">Terkirim</span></td><td><button class="reveal" aria-label="Rincian Lestari Putri  Kasir" aria-expanded="false" aria-controls="detail7"></button></td></tr>
-<tr hidden id="detail7"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>lestari.putri@example.com</dd></div><div><dt>Keterangan</dt><dd><span class="muted">5 Des 2026, 09:12</span></dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Kirim ulang</a></div></td></tr>
+<tr hidden id="detail7"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>lestari.putri@example.com</dd></div><div><dt>Keterangan</dt><dd><span class="muted">5 <span class="short-month">Des 2026</span>, 09:12</span></dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Kirim ulang</a></div></td></tr>
 <tr class="record" data-status="Siap dikirim"><td><b>Maya Sari</b><small>Bidan</small></td><td>1.500.000</td><td><span class="badge b-info">Siap dikirim</span></td><td><button class="reveal" aria-label="Rincian Maya Sari  Bidan" aria-expanded="false" aria-controls="detail8"></button></td></tr>
 <tr hidden id="detail8"><td colspan="4"><div class="detail"><dl><div><dt>Email</dt><dd>maya.sari@example.com</dd></div></dl><a class="btn btn-sm" href="slip-preview.html">Pratinjau dan kirim</a></div></td></tr>
 <tr class="record" data-status="Siap dikirim"><td><b>Nanda Pratiwi</b><small>Bidan</small></td><td>1.280.000</td><td><span class="badge b-info">Siap dikirim</span></td><td><button class="reveal" aria-label="Rincian Nanda Pratiwi  Bidan" aria-expanded="false" aria-controls="detail9"></button></td></tr>

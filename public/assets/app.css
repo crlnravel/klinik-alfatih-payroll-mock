@@ -304,11 +304,6 @@ textarea.input {height:auto;padding:12px;line-height:1.6}
   .stats,.stats.payroll {gap:6px}
   .stat,.payroll .stat:last-child {padding:10px 7px}
   .stat b,.payroll .stat:last-child b {font-size:clamp(13px,4vw,18px)}
-  .head .actions:has(.badge) {display:grid;grid-template-columns:1fr auto;align-items:center}
-  .head .select,.head .period {grid-area:1/1;justify-self:start}
-  .head .badge {grid-area:1/2;justify-self:end}
-  .head .actions:has(.badge) .btn {grid-column:1/-1}
-  .head .actions:has(.badge) .btn:not(.btn-primary) {order:1}
   .positions thead,.employee-form thead {display:none}
   :is(.positions,.employee-form) .tablewrap :is(table,tbody) {display:block}
   :is(.positions,.employee-form) .tablewrap tr {display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
@@ -323,4 +318,51 @@ textarea.input {height:auto;padding:12px;line-height:1.6}
   .employees .detail dd {min-height:36px}
   .employees .detail dl {gap:6px 16px}
   .main .section {overflow-wrap:normal}
+}
+
+/* Period context and the primary workflow action */
+.period-context,.period-trigger,.period-date,#period-links a {
+  display:flex;align-items:center;gap:9px
+}
+.period-context {margin-top:6px;gap:14px}
+.period-picker {position:relative}
+.period-trigger,.period-date {
+  min-height:36px;font:500 16px/1.4 Outfit,sans-serif;color:#45494e
+}
+.period-trigger {padding:0 8px;margin-left:-8px;border:0;background:none;border-radius:8px}
+.period-trigger:after {
+  content:"";width:6px;height:6px;margin:0 2px 4px;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)
+}
+.period-trigger[aria-expanded=true]:after {transform:rotate(225deg);margin-top:6px}
+.period-trigger:hover,.period-trigger[aria-expanded=true],#period-links a:hover {background:#f2f4f6}
+.period-context .badge {font-size:13px;padding:3px 9px}
+#period-links {
+  position:absolute;z-index:3;left:-8px;top:calc(100% + 5px);
+  padding:6px;width:225px;max-width:85vw;border:1px solid var(--line);border-radius:14px;
+  background:white;box-shadow:0 8px 28px #1d26351f,0 1px 4px #1d263509
+}
+#period-links a {min-height:42px;padding:0 12px;text-decoration:none;border-radius:9px;font-size:15px}
+#period-links [aria-current]:after {
+  content:"";margin-left:auto;width:5px;height:10px;transform:rotate(45deg);
+  border:solid currentColor;border-width:0 1.6px 1.6px 0
+}
+#period-links .new-period {border-top:1px solid var(--line);margin-top:5px;border-radius:0 0 9px 9px;font-weight:500}
+.period-head .btn {padding-inline:20px}
+.period-head ~ .toolbar .search-box {margin-right:0}
+.period-head ~ .toolbar {gap:12px}
+.head .actions .btn:not(.btn-primary) {border-color:transparent;background:none;color:var(--quiet)}
+.head .actions .btn:not(.btn-primary):hover {background:var(--tint)}
+@media(max-width:760px) {
+  .period-head {gap:12px}
+  .period-head>div:first-child {width:auto}
+  .period-context {margin-top:2px}
+  .period-trigger,.period-date {min-height:44px;font-size:15px}
+  .period-head .btn {flex:1 0 auto}
+  .period-head ~ .toolbar .search-box {width:auto;flex:1;min-width:120px}
+  .period-head ~ .toolbar .select {flex:0 1 auto}
+}
+@media(max-width:480px) {
+  .period-head .btn {width:100%}
+  .send .toolbar .search-box {flex-basis:100%}
 }

@@ -14,7 +14,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !event.defaultPrevented) {
     if (account) account.open = false
     toggle(menu, false)
-    if (document.querySelector('.dialog')) location.href = 'payroll.html'
+    if (document.querySelector('.dialog')) location.href = document.querySelector('.dialog-actions a').href
   }
 })
 
@@ -164,7 +164,6 @@ function openOptions(trigger) {
       trigger.textContent = value
       closeOptions(true)
       trigger.dispatchEvent(new Event('change'))
-      if (trigger.ariaLabel === 'Periode') location.href = index ? 'payroll-january.html' : 'payroll.html'
     }
     list.append(item)
   })
@@ -227,5 +226,83 @@ for (const button of document.querySelectorAll('.copy-number')) {
     } catch {
       window.prompt('Salin nomor rekening', digits)
     }
+  }
+}
+
+// Period navigation stays separate from filters on the employee list.
+const picker = document.querySelector('.period-picker')
+if (picker) {
+  const trigger = picker.querySelector('.period-trigger')
+  const links = picker.querySelector('#period-links')
+  function showPeriods(open) {
+    toggle(trigger, open)
+    links.hidden = !open
+  }
+  trigger.onclick = () => showPeriods(links.hidden)
+  picker.onkeydown = event => {
+    if (event.key === 'Escape') {
+      showPeriods(false)
+      trigger.focus()
+    }
+    if (['ArrowDown','ArrowUp'].includes(event.key)) {
+      event.preventDefault()
+      showPeriods(true)
+      const items = [...links.children]
+      const current = items.indexOf(document.activeElement)
+      const next = event.key === 'ArrowDown' ? current + 1 : current <= 0 ? items.length - 1 : current - 1
+      items[next % items.length].focus()
+    }
+  }
+  for (const type of ['click','focusin']) {
+    document.addEventListener(type, event => {
+      if (!picker.contains(event.target)) showPeriods(false)
+    })
+  }
+}
+
+// Keep the mock period in the URL so Back, reload, and preview agree.
+const period = new URLSearchParams(location.search).get('period')
+const months = 'Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember'.split(' ')
+const createDialog = document.querySelector('.dialog-actions')
+if (createDialog) {
+  const month = document.querySelector('#bln')
+  const year = document.querySelector('#thn')
+  const updateTarget = () => {
+    const number = String(months.indexOf(month.textContent) + 1).padStart(2, '0')
+    const key = year.textContent + '-' + number
+    createDialog.querySelector('.btn-primary').href = key === '2026-12' ? 'payroll.html' : 'payroll-january.html?period=' + key
+  }
+  month.onchange = year.onchange = updateTarget
+}
+if (picker || document.querySelector('.send,.slip-preview')) {
+  const key = /^202[67]-(0[1-9]|1[012])$/.test(period) ? period :
+    document.querySelector('.payroll-january') ? '2027-01' : '2026-12'
+  const [year, number] = key.split('-')
+  const month = months[Number(number) - 1]
+  const text = month + ' ' + year
+  const query = '?period=' + key
+  const payroll = key === '2026-12' ? 'payroll.html' : 'payroll-january.html' + query
+  document.querySelectorAll('.month').forEach(node => { node.textContent = text })
+  document.querySelectorAll('.short-month').forEach(node => { node.textContent = month.slice(0,3) + ' ' + year })
+  document.querySelectorAll('.file-month').forEach(node => { node.textContent = month + '-' + year })
+  const subject = document.querySelector('#sj')
+  if (subject) subject.value = subject.value.replace('Desember 2026', text)
+  for (const link of document.querySelectorAll('a[href^="send.html"],a[href^="slip-preview.html"],.new-period')) {
+    link.href = link.getAttribute('href').split('?')[0] + query
+  }
+  document.querySelector('nav a[href="payroll.html"]').href = payroll
+  if (createDialog) createDialog.querySelector('a').href = payroll
+  if (picker) {
+    picker.querySelector('button').ariaLabel = 'Pilih periode, ' + text
+    const links = picker.querySelector('#period-links')
+    links.querySelector('[aria-current]').removeAttribute('aria-current')
+    let current = [...links.children].find(link => link.textContent === text)
+    if (!current) {
+      current = document.createElement('a')
+      current.href = payroll
+      current.textContent = text
+      links.insertBefore(current, links.lastElementChild)
+    }
+    current.setAttribute('aria-current', 'page')
   }
 }
