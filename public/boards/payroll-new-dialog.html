@@ -10,7 +10,7 @@
 <main class="main payroll-new-dialog" id="main">
 
 <div class="head"><div><h1>Penggajian</h1></div>
-  <div class="actions"><a class="btn" href="payroll-new-dialog.html">Buat periode baru</a><select class="select" aria-label="Periode"><option>Desember 2026</option></select><span class="badge b-warning">Draf</span><a class="btn btn-primary" href="send.html">Finalisasi periode</a></div></div>
+  <div class="actions"><a class="btn" href="payroll-new-dialog.html">Buat periode baru</a><button type="button" class="select" aria-label="Periode" data-options="Desember 2026|Januari 2027" aria-haspopup="listbox" aria-expanded="false">Desember 2026</button><span class="badge b-warning">Draf</span><a class="btn btn-primary" href="send.html">Finalisasi periode</a></div></div>
 <div class="stats payroll">
   <div class="stat"><span>Karyawan</span><b>26</b></div>
   <div class="stat"><span>Gaji kotor</span><b>Rp 52.400.000</b></div>
@@ -49,8 +49,8 @@
 <div class="overlay"><div class="dialog" role="dialog" aria-labelledby="dlg-title">
   <h2 id="dlg-title">Buat periode baru</h2>
   <div class="grid2">
-    <div class="field"><label for="bln">Bulan</label><select class="select" id="bln"><option selected>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option></select></div>
-    <div class="field"><label for="thn">Tahun</label><select class="select" id="thn"><option>2026</option><option selected>2027</option></select></div>
+    <div class="field"><label for="bln">Bulan</label><button type="button" class="select" id="bln" data-options="Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember" aria-haspopup="listbox" aria-expanded="false">Januari</button></div>
+    <div class="field"><label for="thn">Tahun</label><button type="button" class="select" id="thn" data-options="2026|2027" aria-haspopup="listbox" aria-expanded="false">2027</button></div>
   </div>
   <label class="check"><input type="checkbox" checked> Salin dari bulan lalu</label>
   <div class="dialog-actions"><a class="btn" href="payroll.html">Batal</a><a class="btn btn-primary" href="payroll-january.html">Buat periode</a></div>

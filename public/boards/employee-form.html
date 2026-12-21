@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="../assets/app.css">
 <style>:root{--accent:#c63e1a;--accent-ink:#ffffff} html,body{width:1440px;height:960px}</style>
 <link rel="stylesheet" href="../assets/site.css">
-<script defer src="../assets/app.js"></script></head><body>
+<script src="../assets/sample.js"></script><script defer src="../assets/app.js"></script></head><body>
 <a class="skip" href="#main">Ke konten</a>
 <div class="app">
 <header><div class="bar"><div class="brand"><i aria-hidden="true"></i>Klinik Al Fatih</div><button class="menu-toggle btn" aria-expanded="false" aria-controls="navigation">Menu</button><nav id="navigation"><a href="employees.html" class="on" aria-current="page">Karyawan</a><a href="positions.html">Jabatan</a><a href="payroll.html">Penggajian</a><a href="send.html">Kirim slip gaji</a><a href="settings.html">Pengaturan</a></nav><details class="account"><summary>Admin Klinik</summary><div><a href="/">Menu utama</a><a href="../erd.html">Skema database</a><a href="/logout">Keluar</a></div></details></div></header>
@@ -16,11 +16,11 @@
     <section class="card section"><h2>Data karyawan</h2>
       <div class="grid2">
         <div class="field"><label for="kode">Kode karyawan</label><input class="input" id="kode" value="KAF-023"></div>
-        <div class="field"><label for="status">Status kepegawaian</label><select class="select" id="status"><option>Trainee</option></select></div>
+        <div class="field"><label for="status">Status kepegawaian</label><button type="button" class="select" id="status" data-options="Tetap|Trainee|Paruh waktu" aria-haspopup="listbox" aria-expanded="false">Trainee</button></div>
       </div>
       <div class="field"><label for="nama">Nama lengkap</label><input class="input" id="nama" value="Maya Sari"></div>
       <div class="grid2">
-        <div class="field"><label for="jab">Jabatan</label><select class="select" id="jab"><option>Bidan</option></select></div>
+        <div class="field"><label for="jab">Jabatan</label><button type="button" class="select" id="jab" data-options="Pimpinan/Direktur|Dokter Umum|KTU/Bendahara|Apoteker|Asisten Apoteker|Perawat|Bidan|Administrasi|Kasir|Kesling|Ahli Gizi|Satpam|CS|Juru Masak|Sopir|Instruktur Senam" aria-haspopup="listbox" aria-expanded="false">Bidan</button></div>
         <div class="field"><label for="masuk">Tanggal masuk</label><input class="input" id="masuk" placeholder="dd/mm/yyyy"></div>
       </div>
       <label class="check"><input type="checkbox" checked> Karyawan aktif</label>
@@ -33,8 +33,8 @@
   <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
     <section class="card section"><h2>Rekening bank</h2>
       <div class="grid2">
-        <div class="field"><label for="bank">Bank</label><select class="select" id="bank"><option>BRI</option></select></div>
-        <div class="field"><label for="rek">No. rekening</label><input class="input mono" id="rek" value="0012345678901"></div>
+        <div class="field"><label for="bank">Bank</label><button type="button" class="select" id="bank" data-options="BRI|BSI" aria-haspopup="listbox" aria-expanded="false">BRI</button></div>
+        <div class="field"><label for="rek">No. rekening</label><div class="account-input"><input class="input mono" id="rek" value="009876548808"><button type="button" class="copy-number" data-number="" aria-label="Salin nomor rekening" title="Salin nomor rekening"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg></button></div></div>
       </div>
       <div class="field"><label for="an">Atas nama</label><input class="input" id="an" value="Maya Sari"></div>
     </section>
@@ -45,7 +45,7 @@
           <tr><td>Gaji Pokok</td><td><span class="badge b-success">Penerimaan</span></td><td class="num">Rp 1.500.000</td><td class="num"><button class="btn btn-sm btn-link">Hapus</button></td></tr>
           <tr><td>Potongan Lain-lain</td><td><span class="badge b-danger">Potongan</span></td><td class="num">Rp 300.000</td><td class="num"><button class="btn btn-sm btn-link">Hapus</button></td></tr>
         </tbody></table></div>
-      <div><button class="btn btn-sm">+ Tambah komponen</button></div>
+      <div><button class="btn btn-sm"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M10 2v16M2 10h16"/></svg>Tambah komponen</button></div>
     </section>
   </div>
 </div>
