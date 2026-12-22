@@ -16,10 +16,12 @@ import {
 import Tour from './tour'
 import Directory from './directory'
 import Payroll from './payroll'
+import History from './history'
+import MailPreview from './mail-preview'
 import Roles from './roles'
 import { rights } from '../lib/permissions.mjs'
 
-import { InfoGroup } from './controls'
+import { InfoGroup, Actions } from './controls'
 import Header, { Sections, Subnav } from './navigation'
 
 const eventLabels = {
@@ -30,6 +32,7 @@ const eventLabels = {
   LOGOUT: 'Keluar',
   CREATE: 'Akun dibuat',
   UPDATE: 'Akun diubah',
+  DELETE: 'Akun dihapus',
   PASSWORD_CHANGE: 'Kata sandi diubah',
 }
 function Activity({ data }) {
@@ -67,7 +70,7 @@ function Activity({ data }) {
         items={data.events}
         pagination={{ total: data.total, current: data.current, go: filter }}
         unit="aktivitas"
-        headers={['Waktu (WIB)', 'Aktivitas', 'Oleh']}
+        headers={['Waktu (WIB)', 'Aktivitas', 'Terkait', 'Oleh']}
         empty={
           data.q || data.actions.length ? (
             <Empty title="Tidak ada hasil">
@@ -93,10 +96,8 @@ function Activity({ data }) {
         render={(e) => (
           <tr key={e.id}>
             <td>{e.time}</td>
-            <td>
-              {eventLabels[e.action] || e.action}
-              {e.target && <span> · {e.target}</span>}
-            </td>
+            <td>{eventLabels[e.action] || e.action}</td>
+            <td>{e.target}</td>
             <td>{e.actor}</td>
           </tr>
         )}
@@ -104,7 +105,263 @@ function Activity({ data }) {
     </>
   )
 }
-function Accounts({ user, data, tabs }) {
+// Permissions of a role, one chip each.
+function Rights({ roles, role }) {
+  const list =
+    role === 'SUPER_ADMIN'
+      ? ['Semua akses']
+      : roles.find((r) => r.code === role)?.permissions.map((k) => rights[k])
+  if (!role) return null
+  return (
+    <ul className="rights">
+      {(list?.length ? list : ['Hanya profil pribadi']).map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  )
+}
+function PasswordForm({ close }) {
+  return (
+    <Form
+      title="Ganti kata sandi"
+      submit="Simpan dan keluar"
+      close={close}
+      onSave={async (fields) => {
+        await post('password', fields)
+        return '/login'
+      }}
+    >
+      <Input
+        name="current"
+        type="password"
+        label="Kata sandi saat ini"
+        autoComplete="current-password"
+      />
+      <Input
+        name="password"
+        type="password"
+        label="Kata sandi baru"
+        minLength={12}
+        maxLength={128}
+        autoComplete="new-password"
+      />
+    </Form>
+  )
+}
+function AccountDetail({ user, data, canDirectory }) {
+  const account = data.people[0]
+  const [dialog, open] = useState(''),
+    [role, setRole] = useState(account.role),
+    [employee, setEmployee] = useState(account.employee_id)
+  const roleNames = Object.fromEntries(data.roles.map((r) => [r.code, r.name]))
+  const mine = account.id === user.id
+  const close = () => open('')
+  const save = (change) =>
+    post('accounts', {
+      id: account.id,
+      employee_id: account.employee_id,
+      name: account.name,
+      email: account.email,
+      role: account.role,
+      active: account.is_active,
+      ...change,
+    })
+  const signOut = <p>Semua sesi akun ini akan berakhir.</p>
+  return (
+    <>
+      <Head title={account.name} />
+      <div className="person-groups">
+        <InfoGroup
+          title="Akses akun"
+          fields={{
+            'Email masuk': account.email,
+            Peran: roleNames[account.role],
+            'Status akun': account.is_active ? 'Aktif' : 'Nonaktif',
+            'Tanggal dibuat': account.created,
+            'Terakhir masuk (WIB)': account.last_login || 'Belum pernah',
+          }}
+        />
+        <InfoGroup
+          title="Karyawan terhubung"
+          fields={{
+            Nama: canDirectory ? (
+              <Link
+                className="linked"
+                href={'/employees/' + account.employee_id}
+              >
+                {account.full_name}
+              </Link>
+            ) : (
+              account.full_name
+            ),
+            Kode: account.employee_code,
+            Jabatan: account.job,
+            'Status karyawan': account.employed ? 'Aktif' : 'Nonaktif',
+          }}
+        />
+        <Actions
+          items={
+            mine
+              ? [
+                  {
+                    title: 'Kata sandi',
+                    button: 'Ganti kata sandi',
+                    run: () => open('own-password'),
+                  },
+                ]
+              : [
+                  {
+                    title: 'Data akun',
+                    value: 'Karyawan, nama, dan email',
+                    button: 'Ubah',
+                    run: () => open('identity'),
+                  },
+                  {
+                    title: 'Peran',
+                    value: roleNames[account.role],
+                    button: 'Ubah peran',
+                    run: () => open('role'),
+                  },
+                  {
+                    title: 'Kata sandi',
+                    button: 'Ganti kata sandi',
+                    run: () => open('password'),
+                  },
+                  {
+                    title: 'Status akun',
+                    value: account.is_active ? 'Aktif' : 'Nonaktif',
+                    button: account.is_active ? 'Nonaktifkan' : 'Aktifkan',
+                    run: () => open('status'),
+                  },
+                  {
+                    title: 'Hapus akun',
+                    button: 'Hapus',
+                    danger: true,
+                    run: () => open('remove'),
+                  },
+                ]
+          }
+        />
+      </div>
+      {dialog === 'own-password' && <PasswordForm close={close} />}
+      {dialog === 'identity' && (
+        <Form
+          title="Ubah data akun"
+          submit="Simpan"
+          close={close}
+          onSave={async (f) => {
+            await save(f)
+          }}
+        >
+          <Pick
+            name="employee_id"
+            label="Karyawan"
+            choices={Object.fromEntries(
+              data.choices.map((e) => [
+                e.id,
+                `${e.full_name} (${e.employee_code})`,
+              ]),
+            )}
+            value={employee}
+            onChange={setEmployee}
+          />
+          <Input
+            name="name"
+            label="Nama tampilan"
+            initial={account.name}
+            maxLength={100}
+          />
+          <Input
+            name="email"
+            type="email"
+            label="Email"
+            initial={account.email}
+          />
+          {signOut}
+        </Form>
+      )}
+      {dialog === 'role' && (
+        <Form
+          title="Ubah peran"
+          submit="Simpan peran"
+          disabled={role === account.role}
+          close={() => {
+            setRole(account.role)
+            close()
+          }}
+          onSave={async () => {
+            await save({ role })
+          }}
+        >
+          <Pick
+            label="Peran"
+            value={role}
+            choices={roleNames}
+            onChange={setRole}
+          />
+          <Rights roles={data.roles} role={role} />
+          {signOut}
+        </Form>
+      )}
+      {dialog === 'password' && (
+        <Form
+          title="Ganti kata sandi"
+          submit="Simpan"
+          close={close}
+          onSave={async (f) => {
+            await save({ password: f.password })
+          }}
+        >
+          <Input
+            name="password"
+            type="password"
+            label="Kata sandi baru (minimal 12 karakter)"
+            minLength={12}
+            maxLength={128}
+            autoComplete="new-password"
+          />
+          {signOut}
+        </Form>
+      )}
+      {dialog === 'status' && (
+        <Form
+          title={
+            (account.is_active ? 'Nonaktifkan ' : 'Aktifkan ') +
+            account.name +
+            '?'
+          }
+          submit={account.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+          close={close}
+          onSave={async () => {
+            await save({ active: !account.is_active })
+          }}
+        >
+          <p>
+            {account.is_active
+              ? 'Akun ini tidak bisa masuk sampai diaktifkan lagi.'
+              : 'Akun ini bisa masuk kembali.'}
+          </p>
+        </Form>
+      )}
+      {dialog === 'remove' && (
+        <Form
+          title={'Hapus akun ' + account.name + '?'}
+          submit="Hapus akun"
+          close={close}
+          onSave={async () => {
+            await post('account-delete', { id: account.id })
+            return '/accounts'
+          }}
+        >
+          <p className="remove-message">
+            Akun ini tidak bisa masuk lagi. Data karyawan tetap tersimpan.
+          </p>
+        </Form>
+      )}
+    </>
+  )
+}
+function Accounts({ data }) {
   const router = useRouter()
   const [taken, setTaken] = useState(false)
   const roleNames = Object.fromEntries(data.roles.map((r) => [r.code, r.name]))
@@ -128,128 +385,83 @@ function Accounts({ user, data, tabs }) {
         .toLowerCase()
         .includes(term.toLowerCase()),
   )
-  const account = data.people[0]
   const options = Object.fromEntries(
-    data.choices.map((e) => [e.id, e.full_name + ' · ' + e.employee_code]),
+    data.choices.map((e) => [e.id, `${e.full_name} (${e.employee_code})`]),
   )
   return (
     <>
-      {data.detail ? (
-        <>
-          <Head title={account.name}>
-            {account.id === user.id ? (
-              <Link className="btn btn-primary" href="/settings">
-                Pengaturan profil
-              </Link>
-            ) : (
-              <button className="btn btn-primary" onClick={() => edit(account)}>
-                Ubah akun
-              </button>
-            )}
-          </Head>
-          {tabs}
-          <div className="person-groups">
-            <InfoGroup
-              title="Akses akun"
-              fields={{
-                'Email masuk': account.email,
-                Peran: roleNames[account.role],
-                'Status akun': account.is_active ? 'Aktif' : 'Nonaktif',
-                'Tanggal dibuat': account.created,
-                'Terakhir masuk (WIB)': account.last_login || 'Belum pernah',
-              }}
-            />
-            <InfoGroup
-              title="Karyawan terhubung"
-              fields={{
-                Nama: account.full_name,
-                Kode: account.employee_code,
-                Jabatan: account.job,
-                'Status karyawan': account.employed ? 'Aktif' : 'Nonaktif',
-              }}
-            />
-          </div>
-        </>
-      ) : (
-        <>
-          <Head title="Daftar akun">
+      <Head title="Daftar akun">
+        <button
+          className="btn btn-primary"
+          onClick={() =>
+            data.choices.length
+              ? edit({
+                  role: roleNames.VIEWER ? 'VIEWER' : '',
+                  is_active: true,
+                  employee_id: '',
+                })
+              : setTaken(true)
+          }
+        >
+          Tambah akun
+        </button>
+      </Head>
+      <div className="toolbar">
+        <Search value={term} set={search} placeholder="Cari nama atau email" />
+        <FilterMenu
+          label="Peran"
+          value={roles}
+          choices={roleNames}
+          onChange={setRoles}
+        />
+      </div>
+      <List
+        items={people}
+        key={[term, roles].join('|')}
+        unit="akun"
+        empty={
+          <Empty title="Tidak ada hasil">
             <button
               className="btn btn-primary"
-              onClick={() =>
-                data.choices.length
-                  ? edit({
-                      role: roleNames.VIEWER ? 'VIEWER' : '',
-                      is_active: true,
-                      employee_id: '',
-                    })
-                  : setTaken(true)
-              }
+              onClick={() => {
+                search('')
+                setRoles([])
+              }}
             >
-              Tambah akun
+              Hapus filter
             </button>
-          </Head>
-          <div className="toolbar">
-            <Search
-              value={term}
-              set={search}
-              placeholder="Cari nama atau email"
-            />
-            <FilterMenu
-              label="Peran"
-              value={roles}
-              choices={roleNames}
-              onChange={setRoles}
-            />
-          </div>
-          <List
-            items={people}
-            key={[term, roles].join('|')}
-            unit="akun"
-            empty={
-              <Empty title="Tidak ada hasil">
-                <button
-                  className="btn btn-primary"
-                  onClick={() => {
-                    search('')
-                    setRoles([])
-                  }}
-                >
-                  Hapus filter
-                </button>
-              </Empty>
-            }
-            headers={['Nama', 'Peran', 'Status', '']}
-            render={(p) => (
-              <tr
-                key={p.id}
-                className="person-row"
-                onClick={(e) => {
-                  if (!e.target.closest('a,button,input'))
-                    router.push('/accounts/' + p.id)
-                }}
-              >
-                <td>
-                  <Link className="account-name" href={'/accounts/' + p.id}>
-                    {p.name}
-                  </Link>
-                  <small>{p.email}</small>
-                </td>
-                <td>{roleNames[p.role]}</td>
-                <td>
-                  <span className={'badge ' + (p.is_active ? 'b-success' : '')}>
-                    {p.is_active ? 'Aktif' : 'Nonaktif'}
-                  </span>
-                </td>
-                <td className="num">
-                  <Link className="btn btn-sm" href={'/accounts/' + p.id}>
-                    Detail
-                  </Link>
-                </td>
-              </tr>
-            )}
-          />
-        </>
-      )}
+          </Empty>
+        }
+        headers={['Nama', 'Peran', 'Status', '']}
+        render={(p) => (
+          <tr
+            key={p.id}
+            className="person-row"
+            onClick={(e) => {
+              if (!e.target.closest('a,button,input'))
+                router.push('/accounts/' + p.id)
+            }}
+          >
+            <td>
+              <Link className="account-name" href={'/accounts/' + p.id}>
+                {p.name}
+              </Link>
+              <small>{p.email}</small>
+            </td>
+            <td>{roleNames[p.role]}</td>
+            <td>
+              <span className={'badge ' + (p.is_active ? 'b-success' : '')}>
+                {p.is_active ? 'Aktif' : 'Nonaktif'}
+              </span>
+            </td>
+            <td className="num">
+              <Link className="btn btn-sm" href={'/accounts/' + p.id}>
+                Detail
+              </Link>
+            </td>
+          </tr>
+        )}
+      />
       {taken && (
         <Form
           title="Semua karyawan sudah punya akun"
@@ -260,17 +472,13 @@ function Accounts({ user, data, tabs }) {
       )}
       {editing && (
         <Form
-          title={editing.id ? 'Ubah akun' : 'Tambah akun'}
+          title="Tambah akun"
           close={() =>
             chosen ? location.assign('/employees/' + chosen.id) : edit(null)
           }
           submit="Simpan"
           onSave={async (f) => {
-            await post('accounts', {
-              ...f,
-              id: editing.id,
-              active: !!f.active,
-            })
+            await post('accounts', { ...f, active: !!f.active })
             if (chosen) return '/employees/' + f.employee_id
           }}
         >
@@ -282,21 +490,15 @@ function Accounts({ user, data, tabs }) {
             onChange={(employee_id) => edit({ ...editing, employee_id })}
           />
           <Input
-            key={editing.id || editing.employee_id}
+            key={editing.employee_id}
             name="name"
             label="Nama tampilan"
             initial={
-              editing.name ||
               data.choices.find((e) => e.id === editing.employee_id)?.full_name
             }
             maxLength={100}
           />
-          <Input
-            name="email"
-            type="email"
-            label="Email"
-            initial={editing.email}
-          />
+          <Input name="email" type="email" label="Email" />
           <Pick
             label="Peran"
             name="role"
@@ -304,28 +506,14 @@ function Accounts({ user, data, tabs }) {
             choices={roleNames}
             onChange={(role) => edit({ ...editing, role })}
           />
-          <small>
-            {!editing.role
-              ? 'Pilih peran untuk akun ini.'
-              : editing.role === 'SUPER_ADMIN'
-                ? 'Semua akses, termasuk pengelolaan pengguna dan peran.'
-                : data.roles
-                    .find((r) => r.code === editing.role)
-                    ?.permissions.map((key) => rights[key])
-                    .join(' · ') || 'Hanya profil pribadi'}
-          </small>
+          <Rights roles={data.roles} role={editing.role} />
           <Input
             name="password"
             type="password"
             minLength={12}
             maxLength={128}
-            required={!editing.id}
             autoComplete="new-password"
-            label={
-              editing.id
-                ? 'Kata sandi baru (opsional)'
-                : 'Kata sandi (minimal 12 karakter)'
-            }
+            label="Kata sandi (minimal 12 karakter)"
           />
           <label className="check">
             <input
@@ -335,23 +523,66 @@ function Accounts({ user, data, tabs }) {
             />
             Akun aktif
           </label>
-          {editing.id && (
-            <small>
-              Menyimpan perubahan akan mengakhiri semua sesi akun ini.
-            </small>
-          )}
         </Form>
       )}
     </>
   )
 }
-function Settings({ data }) {
-  const [error, set] = useState('')
+function Profile({ user, data, canDirectory }) {
+  const [changing, change] = useState(false)
+  const me = data.profile
+  return (
+    <>
+      <Head title="Profil saya" />
+      <div className="person-groups">
+        <InfoGroup
+          title="Akses akun"
+          fields={{
+            Nama: user.name,
+            'Email masuk': user.email,
+            Peran: user.role_name,
+          }}
+        />
+        <InfoGroup
+          title="Karyawan terhubung"
+          fields={{
+            Nama: canDirectory ? (
+              <Link className="linked" href={'/employees/' + me.id}>
+                {me.full_name}
+              </Link>
+            ) : (
+              me.full_name
+            ),
+            Kode: me.employee_code,
+            Jabatan: me.job,
+          }}
+        />
+        <Actions
+          items={[
+            {
+              title: 'Kata sandi',
+              button: 'Ganti kata sandi',
+              run: () => change(true),
+            },
+          ]}
+        />
+      </div>
+      {changing && <PasswordForm close={() => change(false)} />}
+    </>
+  )
+}
+function SlipSettings({ data }) {
+  const [message, set] = useState(''),
+    [draft, preview] = useState(null)
   const fields = {
     clinic_name: 'Nama klinik',
     slip_signer_title: 'Jabatan penandatangan',
     slip_signer_name: 'Nama penandatangan',
     email_subject: 'Subjek email',
+  }
+  const person = data.sample || {
+    name: 'Nama karyawan',
+    email: 'karyawan@klinik',
   }
   return (
     <form
@@ -367,30 +598,55 @@ function Settings({ data }) {
       }}
     >
       <Head title="Pengaturan slip gaji">
+        <button
+          type="button"
+          className="btn"
+          data-tour="preview"
+          aria-pressed={!!draft}
+          onClick={(e) =>
+            preview(
+              draft
+                ? null
+                : Object.fromEntries(new FormData(e.currentTarget.form)),
+            )
+          }
+        >
+          {draft ? 'Kembali ke formulir' : 'Pratinjau'}
+        </button>
         <button className="btn btn-primary">Simpan</button>
       </Head>
-      {error && <p role="status">{error}</p>}
-      <div className="grid2">
-        {Object.entries(fields).map(([name, label]) => (
-          <Input
-            key={name}
-            name={name}
-            label={label}
-            initial={data.settings[name]}
-          />
-        ))}
-      </div>
-      <label className="field">
-        Isi email
-        <textarea
-          name="email_body"
-          className="input"
-          defaultValue={data.settings.email_body}
-          rows={7}
-          required
+      {message && <p role="status">{message}</p>}
+      {draft && (
+        <MailPreview
+          settings={draft}
+          components={data.components}
+          person={person}
+          period={data.today}
         />
-      </label>
-      <small>{'Variabel email — {{nama}}, {{bulan}}, {{tahun}}'}</small>
+      )}
+      <div className="slip-fields" hidden={!!draft}>
+        <div className="grid2">
+          {Object.entries(fields).map(([name, label]) => (
+            <Input
+              key={name}
+              name={name}
+              label={label}
+              initial={data.settings[name]}
+            />
+          ))}
+        </div>
+        <label className="field">
+          Isi email
+          <textarea
+            name="email_body"
+            className="input"
+            defaultValue={data.settings.email_body}
+            rows={7}
+            required
+          />
+        </label>
+        <small>{'Variabel email: {{nama}}, {{bulan}}, {{tahun}}'}</small>
+      </div>
     </form>
   )
 }
@@ -432,39 +688,38 @@ export default function Dashboard({ user, page, data, allowed }) {
         </Form>
       </main>
     )
-  const tabs =
-    data.detail && allowed.includes('accounts') ? (
-      <PersonTabs page={page} person={data.people[0]} />
-    ) : null
+  const can = (key) =>
+    user.role === 'SUPER_ADMIN' || user.permissions.includes(key)
   return (
     <>
       <Header page={page} user={user} allowed={allowed} />
       <Tour
         user={user}
         allowed={allowed}
-        period={data.selected?.id || data.period}
         page={data.detail ? page + '/detail' : page}
       />
       <main
-        key={[page, data.detail, data.selected?.id].join()}
+        key={[page, data.detail, data.tab, data.selected?.key].join()}
         className={
           'main workspace ' + (page === 'accounts/activity' ? 'activity' : page)
         }
       >
         {data.detail && <Breadcrumbs page={page} person={data.people[0]} />}
-        {!data.detail && (
-          <Subnav
-            page={page}
-            allowed={allowed}
-            period={data.selected?.id || data.period}
-          />
-        )}
+        {!data.detail && <Subnav page={page} allowed={allowed} />}
         {page === 'accounts/roles' && <Roles roles={data.roles} />}
         {page === 'accounts/activity' && <Activity data={data} />}
-        {page === 'accounts' && (
-          <Accounts tabs={tabs} user={user} data={data} />
-        )}
-        {page === 'payroll/settings' && <Settings data={data} />}
+        {page === 'accounts' &&
+          (data.detail ? (
+            <AccountDetail
+              user={user}
+              data={data}
+              canDirectory={allowed.includes('employees')}
+            />
+          ) : (
+            <Accounts data={data} />
+          ))}
+        {page === 'payroll/settings' && <SlipSettings data={data} />}
+        {page === 'payroll/history' && <History data={data} />}
         {page === 'menu' && (
           <>
             <h1>Menu utama</h1>
@@ -472,58 +727,25 @@ export default function Dashboard({ user, page, data, allowed }) {
           </>
         )}
         {page === 'settings' && (
-          <>
-            <Head
-              title="Pengaturan profil"
-              context={
-                <p>
-                  {user.name} · {user.email} · {user.role_name}
-                </p>
-              }
-            />
-            <div className="my-employee">
-              {data.profile.full_name} · {data.profile.employee_code}
-              <small>{data.profile.job}</small>
-            </div>
-            <Form
-              title="Ubah kata sandi"
-              submit="Simpan dan keluar"
-              onSave={async (fields) => {
-                await post('password', fields)
-                return '/login'
-              }}
-            >
-              <Input
-                name="current"
-                type="password"
-                label="Kata sandi saat ini"
-                autoComplete="current-password"
-              />
-              <Input
-                name="password"
-                type="password"
-                label="Kata sandi baru"
-                minLength={12}
-                maxLength={128}
-                autoComplete="new-password"
-              />
-            </Form>
-          </>
+          <Profile
+            user={user}
+            data={data}
+            canDirectory={allowed.includes('employees')}
+          />
         )}
         {['employees', 'positions'].includes(page) && (
-          <Directory tabs={tabs} page={page} data={data} />
-        )}
-        {['payroll', 'send'].includes(page) && (
-          <Payroll
-            canDirectory={allowed.includes('employees')}
-            sending={page === 'send'}
+          <Directory
+            page={page}
             data={data}
-            canSend={allowed.includes('send')}
-            editable={
-              page === 'send' ||
-              user.permissions.includes('write') ||
-              user.role === 'SUPER_ADMIN'
-            }
+            canAccounts={allowed.includes('accounts')}
+          />
+        )}
+        {page === 'payroll' && (
+          <Payroll
+            data={data}
+            canDirectory={allowed.includes('employees')}
+            canWrite={can('write')}
+            canSlips={can('slips')}
           />
         )}
       </main>
@@ -548,34 +770,6 @@ function Breadcrumbs({ page, person }) {
           {account ? person.employee_code : person.code}
         </li>
       </ol>
-    </nav>
-  )
-}
-
-function PersonTabs({ page, person }) {
-  const account = page === 'accounts'
-  const employeeId = account ? person.employee_id : person.id
-  const accountId = account ? person.id : person.account_id
-  return (
-    <nav className="subnav" aria-label="Detail pengguna">
-      <Link
-        href={'/employees/' + employeeId}
-        aria-current={!account ? 'page' : undefined}
-      >
-        Karyawan
-      </Link>
-      {accountId ? (
-        <Link
-          href={'/accounts/' + accountId}
-          aria-current={account ? 'page' : undefined}
-        >
-          Akun
-        </Link>
-      ) : (
-        person.is_active && (
-          <Link href={'/accounts?employee=' + employeeId}>Tambah akun</Link>
-        )
-      )}
     </nav>
   )
 }

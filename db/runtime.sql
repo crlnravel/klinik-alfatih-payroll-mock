@@ -7,3 +7,4 @@ GRANT SELECT,UPDATE ON app_settings TO clinic_app;
 GRANT SELECT ON salary_components TO clinic_app;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO clinic_app;
 GRANT SELECT,INSERT,UPDATE,DELETE ON access_roles TO clinic_app;
+GRANT DELETE ON users,positions,employees,payrolls TO clinic_app;

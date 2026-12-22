@@ -6,24 +6,27 @@ import {
   logout,
   manage,
   changePassword,
+  removeAccount,
   currentUser,
   cookieName,
   duration,
 } from '../../../lib/auth.mjs'
-import { mutate } from '../../../lib/payroll.mjs'
+import { mutate, loginOnly } from '../../../lib/payroll.mjs'
 import { queue } from '../../../lib/mail.mjs'
 
 import { saveRoles } from '../../../lib/roles.mjs'
 const actions = {
   roles: 'accounts',
   accounts: 'accounts',
+  'account-delete': 'accounts',
   password: 'password',
   position: 'directory',
+  'position-delete': 'directory',
   employee: 'directory',
+  'employee-delete': 'directory',
+  salary: 'directory',
   import: 'directory',
   settings: 'settings',
-  amounts: 'write',
-  period: 'write',
   finalize: 'write',
   send: 'slips',
   logout: 'password',
@@ -66,7 +69,11 @@ export async function POST(request, { params }) {
     const token = request.cookies.get(cookieName)?.value
     const result = await transaction(async (db) => {
       // Serialize account lifecycle operations before locking the acting session.
-      if (action === 'accounts' || action === 'roles')
+      if (
+        ['accounts', 'roles', 'account-delete', 'employee-delete'].includes(
+          action,
+        )
+      )
         await db.query('SELECT pg_advisory_xact_lock(412671)')
       else await db.query('SELECT pg_advisory_xact_lock_shared(412671)')
       const actor = await currentUser(db, token, true)
@@ -81,8 +88,27 @@ export async function POST(request, { params }) {
         case 'logout':
           await logout(db, token)
           return audit(db, actor.id, 'LOGOUT', 'user', actor.id)
+        case 'account-delete': {
+          const gone = await removeAccount(db, actor, input.id)
+          // A record that only existed for this login has nothing left to do.
+          await db.query(
+            `DELETE FROM employees e WHERE e.id=$1 AND ${loginOnly}`,
+            [gone.employee_id],
+          )
+          return
+        }
         case 'send':
           return queue(db, actor, input)
+        case 'finalize': {
+          const done = await mutate(db, actor, action, input)
+          if (input.send) {
+            authorize(actor, 'slips')
+            // With mail off the slips stay ready, to be sent later.
+            if (process.env.MAIL_ENABLED === 'true')
+              await queue(db, actor, { period: done.id })
+          }
+          return done
+        }
         default:
           return mutate(db, actor, action, input)
       }

@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { parse } from 'csv-parse/browser/esm/sync'
 import {
   Head,
-  InfoGroup,
   List,
   Pick,
   Form,
@@ -14,12 +13,14 @@ import {
   FilterMenu,
   Empty,
   Copy,
+  Cards,
+  Actions,
   Amounts,
   amountsOf,
-  money,
   statusNames,
   post,
 } from './controls'
+import { rupiah } from '../lib/template.mjs'
 
 const statusDots = {
   PERMANENT: '#1f9d47',
@@ -112,17 +113,25 @@ function Import({ positions, close }) {
     </Form>
   )
 }
-export default function Directory({ page, data, tabs }) {
+export default function Directory({ page, data, canAccounts }) {
   const router = useRouter()
-  const [editing, edit] = useState(data.detail ? data.people[0] : null),
-    [term, search] = useState(''),
+  const [term, search] = useState(''),
     [statuses, setStatuses] = useState([]),
     [jobs, setJobs] = useState([]),
-    [preview, showPreview] = useState(null),
+    [editing, edit] = useState(null),
     [chosen, choose] = useState([])
   const positions = Object.fromEntries(
     data.positions.map((p) => [p.id, p.name]),
   )
+  if (data.detail)
+    return (
+      <Employee
+        person={data.people[0]}
+        data={data}
+        positions={positions}
+        canAccounts={canAccounts}
+      />
+    )
   const close = () => edit(null)
   const add = () => edit({ status: 'PERMANENT', is_active: true })
   if (page === 'positions')
@@ -151,24 +160,49 @@ export default function Directory({ page, data, tabs }) {
               <td>{p.name}</td>
               <td>{p.count}</td>
               <td>
-                <button className="btn btn-sm" onClick={() => edit(p)}>
-                  Ubah
-                </button>
+                <div className="row-actions">
+                  <button className="btn btn-sm" onClick={() => edit(p)}>
+                    Ubah
+                  </button>
+                  <button
+                    className="btn btn-sm btn-danger"
+                    onClick={() => edit({ ...p, removing: true })}
+                  >
+                    Hapus
+                  </button>
+                </div>
               </td>
             </tr>
           )}
         />
-        {editing && (
+        {editing?.removing ? (
           <Form
             close={close}
-            title={editing.id ? 'Ubah jabatan' : 'Tambah jabatan'}
-            submit="Simpan"
-            onSave={async (f) => {
-              await post('position', { ...f, id: editing.id })
+            title={'Hapus jabatan ' + editing.name + '?'}
+            submit={editing.used ? null : 'Hapus jabatan'}
+            onSave={async () => {
+              await post('position-delete', { id: editing.id })
             }}
           >
-            <Input name="name" label="Jabatan" initial={editing.name} />
+            <p className="remove-message">
+              {editing.used
+                ? `Dipakai ${editing.used} karyawan. Ganti jabatan mereka untuk menghapusnya.`
+                : 'Jabatan yang dihapus tidak dapat dikembalikan.'}
+            </p>
           </Form>
+        ) : (
+          editing && (
+            <Form
+              close={close}
+              title={editing.id ? 'Ubah jabatan' : 'Tambah jabatan'}
+              submit="Simpan"
+              onSave={async (f) => {
+                await post('position', { ...f, id: editing.id })
+              }}
+            >
+              <Input name="name" label="Jabatan" initial={editing.name} />
+            </Form>
+          )
         )}
       </>
     )
@@ -184,316 +218,381 @@ export default function Directory({ page, data, tabs }) {
   const selected = people.filter((p) => chosen.includes(p.id))
   return (
     <>
-      {!data.detail && (
-        <>
-          <Head title="Karyawan">
-            <button className="btn import-open" onClick={() => edit('import')}>
-              Impor CSV
-            </button>
-            {!!data.people.length && (
-              <button className="btn btn-primary" onClick={add}>
-                Tambah karyawan
-              </button>
-            )}
-          </Head>
-          <div className="toolbar">
-            <Search
-              value={term}
-              set={search}
-              placeholder="Cari nama, kode, atau email"
-            />
-            <FilterMenu
-              label="Status"
-              choices={statusNames}
-              dots={statusDots}
-              value={statuses}
-              onChange={setStatuses}
-            />
-            <FilterMenu
-              label="Jabatan"
-              choices={positions}
-              value={jobs}
-              onChange={setJobs}
-            />
-          </div>
-          <List
-            key={[term, jobs, statuses].join('|')}
-            items={people}
-            unit="karyawan"
-            headers={['Kode', 'Nama', 'Jabatan', 'Status']}
-            empty={
-              data.people.length ? (
-                <Empty title="Tidak ada hasil">
-                  <button
-                    className="btn btn-primary"
-                    onClick={() => {
-                      search('')
-                      setStatuses([])
-                      setJobs([])
-                    }}
-                  >
-                    Hapus filter
-                  </button>
-                </Empty>
-              ) : (
-                <Empty title="Belum ada karyawan">
-                  {data.positions.length ? (
-                    <button className="btn btn-primary" onClick={add}>
-                      Tambah karyawan
-                    </button>
-                  ) : (
-                    <Link className="btn btn-primary" href="/positions">
-                      Tambah jabatan
-                    </Link>
-                  )}
-                </Empty>
-              )
-            }
-            render={(p) => (
-              <tr
-                key={p.id}
-                className="record"
-                data-status={p.is_active ? statusNames[p.status] : ''}
-                onClick={(e) => {
-                  if (!e.target.closest('input,a'))
-                    router.push('/employees/' + p.id)
+      <Head title="Karyawan">
+        <button className="btn import-open" onClick={() => edit('import')}>
+          Impor CSV
+        </button>
+        {!!data.people.length && (
+          <button className="btn btn-primary" onClick={add}>
+            Tambah karyawan
+          </button>
+        )}
+      </Head>
+      <div className="toolbar">
+        <Search
+          value={term}
+          set={search}
+          placeholder="Cari nama, kode, atau email"
+        />
+        <FilterMenu
+          label="Status"
+          choices={statusNames}
+          dots={statusDots}
+          value={statuses}
+          onChange={setStatuses}
+        />
+        <FilterMenu
+          label="Jabatan"
+          choices={positions}
+          value={jobs}
+          onChange={setJobs}
+        />
+      </div>
+      <List
+        key={[term, jobs, statuses].join('|')}
+        items={people}
+        unit="karyawan"
+        headers={['Kode', 'Nama', 'Jabatan', 'Status']}
+        empty={
+          data.people.length ? (
+            <Empty title="Tidak ada hasil">
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  search('')
+                  setStatuses([])
+                  setJobs([])
                 }}
               >
-                <td className="code">
-                  <input
-                    type="checkbox"
-                    aria-label={'Pilih ' + p.name}
-                    checked={chosen.includes(p.id)}
-                    onClick={(e) => e.stopPropagation()}
-                    onChange={(e) =>
-                      choose(
-                        e.target.checked
-                          ? [...chosen, p.id]
-                          : chosen.filter((id) => id !== p.id),
-                      )
-                    }
-                  />
-                  <span>{p.code}</span>
-                </td>
-                <td>
-                  <Link className="account-name" href={'/employees/' + p.id}>
-                    {p.name}
-                  </Link>
-                </td>
-                <td>{p.job}</td>
-                <td>
-                  <span
-                    className={
-                      'badge ' + (p.status === 'TRAINEE' ? 'b-info' : '')
-                    }
-                  >
-                    {p.is_active ? statusNames[p.status] : 'Nonaktif'}
-                  </span>
-                </td>
-              </tr>
-            )}
-          />
-          {!!selected.length && (
-            <div className="bulk">
-              <button onClick={() => choose([])}>×</button>
-              <span>{selected.length} dipilih</span>
-              <Copy
-                label="Salin email"
-                value={selected.map((p) => p.email).join(', ')}
+                Hapus filter
+              </button>
+            </Empty>
+          ) : (
+            <Empty title="Belum ada karyawan">
+              {data.positions.length ? (
+                <button className="btn btn-primary" onClick={add}>
+                  Tambah karyawan
+                </button>
+              ) : (
+                <Link className="btn btn-primary" href="/positions">
+                  Tambah jabatan
+                </Link>
+              )}
+            </Empty>
+          )
+        }
+        render={(p) => (
+          <tr
+            key={p.id}
+            className="record"
+            data-status={p.is_active ? statusNames[p.status] : ''}
+            onClick={(e) => {
+              if (!e.target.closest('input,a'))
+                router.push('/employees/' + p.id)
+            }}
+          >
+            <td className="code">
+              <input
+                type="checkbox"
+                aria-label={'Pilih ' + p.name}
+                checked={chosen.includes(p.id)}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) =>
+                  choose(
+                    e.target.checked
+                      ? [...chosen, p.id]
+                      : chosen.filter((id) => id !== p.id),
+                  )
+                }
               />
-            </div>
-          )}
-        </>
+              <span>{p.code}</span>
+            </td>
+            <td>
+              <Link className="account-name" href={'/employees/' + p.id}>
+                {p.name}
+              </Link>
+            </td>
+            <td>{p.job}</td>
+            <td>
+              <span
+                className={'badge ' + (p.status === 'TRAINEE' ? 'b-info' : '')}
+              >
+                {p.is_active ? statusNames[p.status] : 'Nonaktif'}
+              </span>
+            </td>
+          </tr>
+        )}
+      />
+      {!!selected.length && (
+        <div className="bulk">
+          <button onClick={() => choose([])}>×</button>
+          <span>{selected.length} dipilih</span>
+          <Copy
+            label="Salin email"
+            value={selected.map((p) => p.email).join(', ')}
+          />
+        </div>
       )}
       {editing === 'import' ? (
         <Import positions={positions} close={close} />
       ) : (
         editing && (
           <Form
-            title={data.detail ? null : 'Tambah karyawan'}
-            close={data.detail ? undefined : close}
-            hideSubmit={!!data.detail}
-            submit="Simpan"
+            title="Tambah karyawan"
+            close={close}
+            submit="Simpan dan isi gaji"
             onSave={async (f) => {
-              await post('employee', {
+              const { id } = await post('employee', {
                 ...f,
-                id: editing.id,
                 is_active: !!f.active,
-                amounts: amountsOf(f),
               })
+              return `/employees/${id}?tab=gaji`
             }}
           >
-            {data.detail && (
-              <Head title={data.people[0].name}>
-                <button
-                  type="button"
-                  className="btn"
-                  data-tour="preview"
-                  aria-pressed={!!preview}
-                  onClick={(e) => {
-                    const form = e.currentTarget.form
-                    if (preview) showPreview(null)
-                    else if (form.reportValidity())
-                      showPreview(Object.fromEntries(new FormData(form)))
-                  }}
-                >
-                  {preview ? 'Kembali ke formulir' : 'Pratinjau'}
-                </button>
-                <button className="btn btn-primary" type="submit">
-                  Simpan
-                </button>
-              </Head>
-            )}
-            {tabs}
-            {preview && (
-              <div className="person-groups">
-                <InfoGroup
-                  title="Identitas dan kontak"
-                  fields={{
-                    Kode: preview.code,
-                    Nama: preview.name,
-                    Email: preview.email,
-                    'No. HP': preview.phone,
-                  }}
-                />
-                <InfoGroup
-                  title="Kepegawaian"
-                  fields={{
-                    Jabatan: positions[preview.position],
-                    Status: statusNames[preview.status],
-                    'Tanggal masuk': preview.joined,
-                    'Karyawan aktif': preview.active ? 'Ya' : 'Tidak',
-                  }}
-                />
-                <InfoGroup
-                  title="Rekening bank"
-                  fields={{
-                    Bank: preview.bank,
-                    'Nomor rekening': preview.number ? (
-                      <>
-                        {preview.number} <Copy value={preview.number} />
-                      </>
-                    ) : null,
-                    'Atas nama': preview.holder,
-                  }}
-                />
-                <InfoGroup
-                  title="Komponen gaji bulanan"
-                  fields={Object.fromEntries(
-                    data.components.map((c) => [
-                      c.name,
-                      'Rp ' + money(preview['component-' + c.id]),
-                    ]),
-                  )}
-                />
-              </div>
-            )}
-            <div className="employee-fields" hidden={!!preview}>
-              <fieldset>
-                <legend>Identitas dan kontak</legend>
-                <div className="grid2">
-                  <Input name="code" label="Kode" initial={editing.code} />
-                  <Input name="name" label="Nama" initial={editing.name} />
-                  <Input
-                    name="email"
-                    type="email"
-                    label="Email"
-                    initial={editing.email}
-                  />
-                  <Input
-                    name="phone"
-                    label="No. HP"
-                    initial={editing.phone}
-                    required={false}
-                  />
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend>Kepegawaian</legend>
-                <div className="grid2">
-                  {data.positions.length ? (
-                    <Pick
-                      label="Jabatan"
-                      name="position"
-                      choices={positions}
-                      value={editing.position || ''}
-                      onChange={(position) => edit({ ...editing, position })}
-                    />
-                  ) : (
-                    <div className="field">
-                      <span>Jabatan</span>
-                      <Link href="/positions">Tambah jabatan</Link>
-                    </div>
-                  )}
-                  <Pick
-                    label="Status"
-                    name="status"
-                    choices={statusNames}
-                    value={editing.status}
-                    onChange={(status) => edit({ ...editing, status })}
-                  />
-                  <Input
-                    name="joined"
-                    type="date"
-                    label="Tanggal masuk"
-                    initial={editing.joined}
-                    required={false}
-                  />
-                  <label>
-                    <input
-                      type="checkbox"
-                      name="active"
-                      defaultChecked={editing.is_active}
-                    />{' '}
-                    Karyawan aktif
-                  </label>
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend>Rekening bank</legend>
-                <div className="grid2">
-                  <Input
-                    name="bank"
-                    required={!editing.id || !!data.people[0]?.bank}
-                    label="Bank"
-                    initial={editing.bank}
-                  />
-                  <div className="field">
-                    <label htmlFor="account-number">Nomor rekening</label>
-                    <div className="number-input">
-                      <input
-                        id="account-number"
-                        className="input"
-                        name="number"
-                        required={!editing.id || !!data.people[0]?.number}
-                        inputMode="numeric"
-                        pattern="[0-9]+"
-                        value={editing.number || ''}
-                        onChange={(e) =>
-                          edit({ ...editing, number: e.target.value })
-                        }
-                      />
-                      {editing.number && <Copy value={editing.number} />}
-                    </div>
-                  </div>
-                  <Input
-                    name="holder"
-                    required={!editing.id || !!data.people[0]?.holder}
-                    label="Atas nama"
-                    initial={editing.holder}
-                  />
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend>Komponen gaji bulanan</legend>
-                <Amounts
-                  components={data.components}
-                  values={editing.amounts}
-                />
-              </fieldset>
-            </div>
+            <EmployeeFields person={editing} positions={positions} />
           </Form>
         )
+      )}
+    </>
+  )
+}
+
+function EmployeeFields({ person, positions, account }) {
+  const [position, setPosition] = useState(person.position || ''),
+    [status, setStatus] = useState(person.status),
+    [number, setNumber] = useState(person.number || '')
+  // Older records may have no bank details yet; don't block saving them.
+  const need = (key) => !person.id || !!person[key]
+  return (
+    <div className="employee-fields">
+      <fieldset>
+        <legend>Identitas dan kontak</legend>
+        <div className="grid2">
+          <Input name="code" label="Kode" initial={person.code} />
+          <Input name="name" label="Nama" initial={person.name} />
+          <Input
+            name="email"
+            type="email"
+            label="Email"
+            initial={person.email}
+          />
+          <Input
+            name="phone"
+            label="No. HP"
+            initial={person.phone}
+            required={false}
+          />
+          {account}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Kepegawaian</legend>
+        <div className="grid2">
+          {Object.keys(positions).length ? (
+            <Pick
+              label="Jabatan"
+              name="position"
+              choices={positions}
+              value={position}
+              onChange={setPosition}
+            />
+          ) : (
+            <div className="field">
+              <span>Jabatan</span>
+              <Link href="/positions">Tambah jabatan</Link>
+            </div>
+          )}
+          <Pick
+            label="Status"
+            name="status"
+            choices={statusNames}
+            value={status}
+            onChange={setStatus}
+          />
+          <Input
+            name="joined"
+            type="date"
+            label="Tanggal masuk"
+            initial={person.joined}
+            required={false}
+          />
+          <label>
+            <input
+              type="checkbox"
+              name="active"
+              defaultChecked={person.is_active}
+            />{' '}
+            Karyawan aktif
+          </label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Rekening bank</legend>
+        <div className="grid2">
+          <Input
+            name="bank"
+            required={need('bank')}
+            label="Bank"
+            initial={person.bank}
+          />
+          <div className="field">
+            <label htmlFor="account-number">Nomor rekening</label>
+            <div className="number-input">
+              <input
+                id="account-number"
+                className="input"
+                name="number"
+                required={need('number')}
+                inputMode="numeric"
+                pattern="[0-9]+"
+                value={number}
+                onChange={(e) => setNumber(e.target.value)}
+              />
+              {number && <Copy value={number} />}
+            </div>
+          </div>
+          <Input
+            name="holder"
+            required={need('holder')}
+            label="Atas nama"
+            initial={person.holder}
+          />
+        </div>
+      </fieldset>
+    </div>
+  )
+}
+
+// One employee: their data and their monthly salary, each saved on its own.
+function Employee({ person, data, positions, canAccounts }) {
+  const gaji = data.tab === 'gaji'
+  const [removing, remove] = useState(false),
+    [amounts, setAmounts] = useState(person.amounts || {})
+  const total = (type) =>
+    data.components
+      .filter((c) => c.type === type)
+      .reduce((s, c) => s + (Number(amounts[c.id]) || 0), 0)
+  const account = canAccounts && (person.account_id || person.is_active) && (
+    <div className="field">
+      <span>Akun</span>
+      {person.account_id ? (
+        <Link className="linked" href={'/accounts/' + person.account_id}>
+          {person.account_email}
+        </Link>
+      ) : (
+        <Link className="linked" href={'/accounts?employee=' + person.id}>
+          Buat akun
+        </Link>
+      )}
+    </div>
+  )
+  return (
+    <>
+      <Form
+        key={data.tab}
+        submit="Simpan"
+        hideSubmit
+        onSave={async (f) => {
+          if (gaji)
+            await post('salary', { id: person.id, amounts: amountsOf(f) })
+          else
+            await post('employee', {
+              ...f,
+              id: person.id,
+              is_active: !!f.active,
+            })
+        }}
+      >
+        <Head title={person.name}>
+          <button className="btn btn-primary" type="submit">
+            Simpan
+          </button>
+        </Head>
+        <nav className="subnav" aria-label="Data karyawan">
+          <Link
+            href={'/employees/' + person.id}
+            aria-current={gaji ? undefined : 'page'}
+          >
+            Data
+          </Link>
+          <Link
+            href={`/employees/${person.id}?tab=gaji`}
+            aria-current={gaji ? 'page' : undefined}
+          >
+            Gaji
+          </Link>
+        </nav>
+        {gaji ? (
+          <>
+            <Cards
+              items={{
+                'Gaji kotor': rupiah(total('EARNING')),
+                Potongan: rupiah(total('DEDUCTION')),
+                'Gaji bersih': rupiah(total('EARNING') - total('DEDUCTION')),
+              }}
+            />
+            <div
+              className="employee-fields"
+              onInput={(e) => {
+                const id = e.target.name?.replace('component-', '')
+                if (id) setAmounts({ ...amounts, [id]: e.target.value })
+              }}
+            >
+              {[
+                ['EARNING', 'Pendapatan'],
+                ['DEDUCTION', 'Potongan'],
+              ].map(([type, title]) => (
+                <fieldset key={type}>
+                  <legend>{title}</legend>
+                  <Amounts
+                    components={data.components.filter((c) => c.type === type)}
+                    values={person.amounts}
+                  />
+                </fieldset>
+              ))}
+            </div>
+          </>
+        ) : (
+          <EmployeeFields
+            person={person}
+            positions={positions}
+            account={account}
+          />
+        )}
+      </Form>
+      {!gaji && !person.own && (canAccounts || !person.has_account) && (
+        <Actions
+          items={[
+            {
+              title: 'Hapus karyawan',
+              button: 'Hapus',
+              danger: true,
+              run: () => remove(true),
+            },
+          ]}
+        />
+      )}
+      {removing && (
+        <Form
+          title={'Hapus ' + person.name + '?'}
+          submit="Hapus karyawan"
+          close={() => remove(false)}
+          onSave={async () => {
+            await post('employee-delete', { id: person.id })
+            return '/employees'
+          }}
+        >
+          {person.has_account && (
+            <div className="warning">
+              <b>Akunnya ikut dihapus</b>
+              <span>{person.account_email}</span>
+            </div>
+          )}
+          <p className="remove-message">
+            Data karyawan tidak dapat dikembalikan. Riwayat slip gaji tetap
+            tersimpan.
+          </p>
+        </Form>
       )}
     </>
   )

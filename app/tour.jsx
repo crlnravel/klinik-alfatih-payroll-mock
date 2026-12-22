@@ -13,7 +13,7 @@ const tours = {
       [
         primary,
         'Tambah karyawan',
-        'Isi identitas, jabatan, rekening, dan gaji bulanan karyawan baru.',
+        'Isi identitas, jabatan, dan rekening. Gaji diisi setelahnya.',
       ],
     ]),
     step('employees', [
@@ -34,7 +34,7 @@ const tours = {
       [
         'tbody tr',
         'Detail karyawan',
-        'Klik satu baris untuk melihat dan mengubah datanya.',
+        'Klik satu baris untuk melihat data dan gajinya.',
       ],
       [
         '.empty-state',
@@ -51,51 +51,45 @@ const tours = {
     ]),
   ],
   payroll: [
+    step('payroll', [
+      [
+        '.period-context',
+        'Periode',
+        'Periode bulan ini dibuat otomatis dari data karyawan.',
+      ],
+    ]),
     step(
       'payroll',
       [
         [
           '[data-tour=finalize]',
-          'Finalisasi periode',
-          'Setelah angkanya benar, finalisasi untuk mengunci gaji bulan ini.',
+          'Finalisasi',
+          'Periksa pratinjaunya, lalu kunci gaji bulan ini.',
         ],
         [
-          '[data-tour=new-period]',
-          'Buat periode baru',
-          'Pilih bulan dan tahun. Slip dibuat untuk semua karyawan aktif.',
+          '[data-tour=send-all]',
+          'Kirim slip',
+          'Kirim slip yang belum terkirim lewat email.',
+        ],
+        ['.toolbar', 'Slip karyawan', 'Klik satu baris untuk melihat slipnya.'],
+        [
+          '.empty-state',
+          'Slip karyawan',
+          'Slip tiap karyawan aktif tampil di sini.',
         ],
       ],
       'write',
     ),
-    step('payroll', [
+    step('payroll/history', [
       [
-        'tbody tr',
-        'Rincian gaji',
-        'Buka satu baris untuk melihat komponen gaji. Draf masih bisa diubah.',
+        '.head .btn-primary',
+        'Riwayat gaji',
+        'Ringkasan tiap periode final. Atur rentang waktunya, lalu ekspor.',
       ],
       [
         '.empty-state',
-        'Daftar gaji',
-        'Gaji tiap karyawan tampil di sini setelah periode dibuat.',
-      ],
-    ]),
-    step('send', [
-      [
-        '.toolbar',
-        'Kirim slip gaji',
-        'Cari karyawan atau saring status kirim, lalu buka barisnya untuk mengirim.',
-      ],
-      [
-        '.empty-state',
-        'Slip gaji',
-        'Slip bisa dikirim lewat email setelah periode difinalisasi.',
-      ],
-    ]),
-    step('payroll/settings', [
-      [
-        '.field:has([name=slip_signer_name])',
-        'Penandatangan slip',
-        'Nama ini tercetak di bagian bawah slip gaji.',
+        'Riwayat gaji',
+        'Periode yang sudah final tampil di sini.',
       ],
     ]),
     step('payroll/settings', [
@@ -103,6 +97,13 @@ const tours = {
         '.field:has([name=email_body])',
         'Isi email',
         'Teks pengantar slip. {{nama}}, {{bulan}}, dan {{tahun}} diisi otomatis.',
+      ],
+    ]),
+    step('payroll/settings', [
+      [
+        '[data-tour=preview]',
+        'Pratinjau',
+        'Lihat email dan slip sebelum disimpan.',
       ],
     ]),
   ],
@@ -121,13 +122,6 @@ const tours = {
         'Buka satu akun untuk mengubah peran, status, atau kata sandinya.',
       ],
     ]),
-    step('accounts/activity', [
-      [
-        '.toolbar',
-        'Aktivitas akun',
-        'Lihat siapa yang masuk, keluar, atau mengubah akun.',
-      ],
-    ]),
     step('accounts/roles', [
       [
         'table.permissions thead',
@@ -142,21 +136,17 @@ const tours = {
         'Buat peran baru kalau butuh gabungan izin yang berbeda.',
       ],
     ]),
+    step('accounts/activity', [
+      [
+        '.toolbar',
+        'Aktivitas akun',
+        'Lihat siapa yang masuk, keluar, atau mengubah akun.',
+      ],
+    ]),
   ],
   'employees/detail': [
     step('employees/detail', [
-      [
-        '.subnav',
-        'Karyawan dan akun',
-        'Pindah antara data karyawan dan akunnya.',
-      ],
-    ]),
-    step('employees/detail', [
-      [
-        '[data-tour=preview]',
-        'Pratinjau',
-        'Periksa hasil perubahan sebelum disimpan.',
-      ],
+      ['.subnav', 'Data dan gaji', 'Gaji bulanan diisi di tab Gaji.'],
     ]),
     step('employees/detail', [
       [primary, 'Simpan', 'Perubahan baru berlaku setelah disimpan.'],
@@ -165,49 +155,37 @@ const tours = {
   'accounts/detail': [
     step('accounts/detail', [
       [
-        '.subnav',
-        'Karyawan dan akun',
-        'Pindah antara data karyawan dan akunnya.',
-      ],
-    ]),
-    step('accounts/detail', [
-      [
-        'button.btn-primary',
-        'Ubah akun',
-        'Atur peran, status, dan kata sandi.',
-      ],
-      [
-        'a.btn-primary',
-        'Pengaturan profil',
-        'Kata sandi akun sendiri diubah di sini.',
+        '.action-group',
+        'Aksi',
+        'Peran, kata sandi, dan status akun diubah di sini.',
       ],
     ]),
   ],
   settings: [
     step('settings', [
       [
-        '.my-employee',
-        'Profil Anda',
-        'Akun ini terhubung ke data karyawan berikut.',
-      ],
-    ]),
-    step('settings', [
-      [
-        '.editor',
-        'Ubah kata sandi',
-        'Setelah disimpan, Anda perlu masuk lagi.',
+        '.action-group',
+        'Kata sandi',
+        'Setelah diganti, Anda perlu masuk lagi.',
       ],
     ]),
   ],
 }
 
-const visible = (selector) =>
-  !!document.querySelector(selector)?.getClientRects().length
+// Only the page itself; the tour's own buttons must never be a target.
+const find = (selector) =>
+  document.querySelector(
+    selector
+      .split(',')
+      .map((part) => 'main ' + part.trim())
+      .join(','),
+  )
+const visible = (selector) => !!find(selector)?.getClientRects().length
 
 // Kept outside React so a tour survives moving to the next tab.
 let running = null
 
-export default function Tour({ user, page, allowed, period }) {
+export default function Tour({ user, page, allowed }) {
   const router = useRouter()
   const [current, setCurrent] = useState(null)
   const layer = useRef(null),
@@ -231,13 +209,13 @@ export default function Tour({ user, page, allowed, period }) {
     if (!following) return end()
     if (following.page === page) return show()
     setCurrent((value) => value && { ...value, moving: true })
-    router.push('/' + following.page + (period ? '?period=' + period : ''))
+    router.push('/' + following.page)
   }
 
   useEffect(() => {
     const section =
       page.endsWith('/detail') || page === 'settings' ? page : parentPage(page)
-    const key = `section-tour:${user.id}:${section}`
+    const key = `section-tour-2:${user.id}:${section}`
     function start(replay) {
       const steps = (tours[section] || []).filter(
         (item) =>
@@ -279,7 +257,7 @@ export default function Tour({ user, page, allowed, period }) {
   useEffect(() => {
     if (!current) return
     if (!layer.current.open) layer.current.showModal()
-    const target = document.querySelector(current.target)
+    const target = find(current.target)
     if (!target) return
     target.scrollIntoView({ block: 'center' })
     // The card takes focus, so no button looks pre-selected.

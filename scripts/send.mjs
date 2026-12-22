@@ -1,6 +1,7 @@
 // Explicit operator invocation only. Never dispatch the local fixture addresses.
 import nodemailer from 'nodemailer'
 import { transaction, pool } from '../lib/db.mjs'
+import { fill, slipText } from '../lib/template.mjs'
 if (
   process.env.MAIL_ENABLED !== 'true' ||
   !process.env.SMTP_URL?.startsWith('smtps://') ||
@@ -22,30 +23,26 @@ async function dispatch(db) {
       r.value,
     ]),
   )
-  const month = new Date(2020, mail.period_month - 1, 1).toLocaleString(
-    'id-ID',
-    { month: 'long' },
-  )
-  const body = settings.email_body
-    .replaceAll('{{nama}}', mail.employee_name)
-    .replaceAll('{{bulan}}', month)
-    .replaceAll('{{tahun}}', String(mail.period_year))
+  const body = fill(settings.email_body, {
+    name: mail.employee_name,
+    month: mail.period_month,
+    year: mail.period_year,
+  })
   const items = (
     await db.query(
       'SELECT name,amount FROM payroll_items i JOIN salary_components s ON i.component_id=s.id WHERE payroll_id=$1 ORDER BY sort_order',
       [mail.payroll],
     )
   ).rows
-  const text = [
-    settings.clinic_name,
-    mail.subject,
-    ...items.map((i) => i.name + ' Rp ' + i.amount),
-    'Gaji kotor Rp ' + mail.gross_total,
-    'Potongan Rp ' + mail.total_deductions,
-    'Gaji bersih Rp ' + mail.net_pay,
-    settings.slip_signer_name,
-    settings.slip_signer_title,
-  ].join('\n')
+  const text = slipText({
+    settings,
+    subject: mail.subject,
+    name: mail.employee_name,
+    items,
+    gross: mail.gross_total,
+    deductions: mail.total_deductions,
+    net: mail.net_pay,
+  })
   let messageId
   try {
     if (

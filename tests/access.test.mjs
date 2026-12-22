@@ -27,6 +27,7 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
     'seed_dummy',
     '003_employee_accounts',
     '004_roles',
+    '005_deletion',
   ])
     await sql.query(await readFile('db/' + file + '.sql', 'utf8'))
   const password = randomBytes(16).toString('hex')
@@ -175,11 +176,8 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
       const operator = { ...user(code, 'operator'), employee_id: '6' }
       assert.equal((await send('accounts', operator, owner)).status, 200)
       const session = await login(operator.email)
-      assert.equal((await send('period', {}, session)).status, 403)
-      assert.match(
-        await (await get('/send', session)).text(),
-        /Kirim slip gaji/,
-      )
+      assert.equal((await send('finalize', {}, session)).status, 403)
+      assert.match(await (await get('/payroll', session)).text(), /Slip gaji/)
       assert.equal(
         (await change({ code, revision: 1, permissions: ['directory'] }))
           .status,
@@ -189,7 +187,7 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
         (await change({ code, revision: 1, permissions: ['payroll'] })).status,
         409,
       )
-      assert.equal((await get('/send', session)).status, 307)
+      assert.equal((await get('/payroll', session)).status, 307)
       const fresh = await login(operator.email)
       assert.match(await (await get('/payroll', fresh)).text(), /Akses ditolak/)
       assert.match(
@@ -242,7 +240,12 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
     async () => {
       const detail = await (await get('/employees/1', owner)).text()
       assert.match(detail, new RegExp('/accounts/' + viewer.id))
-      assert.match(detail, /Pratinjau/)
+      assert.match(detail, /tab=gaji/)
+      assert.match(detail, /Hapus karyawan/)
+      assert.doesNotMatch(detail, /Pratinjau/)
+      const salary = await (await get('/employees/1?tab=gaji', owner)).text()
+      assert.match(salary, /Pendapatan/)
+      assert.doesNotMatch(salary, /Rekening bank/)
       assert.match(detail, /Jejak navigasi/)
       assert.match(detail, /Identitas dan kontak/)
       assert.match(detail, /Kepegawaian/)
@@ -256,13 +259,10 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
         await (await get('/accounts/' + viewer.id, owner)).text(),
         /employees\/1/,
       )
-      assert.match(
-        await (await get('/employees/4', owner)).text(),
-        /Tambah akun/,
-      )
+      assert.match(await (await get('/employees/4', owner)).text(), /Buat akun/)
       assert.doesNotMatch(
         await (await get('/employees/1', manage)).text(),
-        /account_id|Tambah akun|accounts\//,
+        /account_id|Buat akun|accounts\//,
       )
       assert.match(
         await (await get('/employees/1', view)).text(),
@@ -299,7 +299,7 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
     async () => {
       for (const cookie of [owner, manage, view]) {
         const profile = await (await get('/settings', cookie)).text()
-        assert.match(profile, /Ubah kata sandi/)
+        assert.match(profile, /Ganti kata sandi/)
         assert.doesNotMatch(profile, /email_body|Subjek email/)
       }
       assert.match(
@@ -343,15 +343,17 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
       assert.match(page, /Budi Santoso/)
       assert.doesNotMatch(
         page,
-        /00987654|budi.santoso@|bank_account|Finalisasi periode|Tambah akun/,
+        /00987654|budi.santoso@|bank_account|Finalisasi|Tambah akun/,
       )
       for (const action of [
         'accounts',
         'employee',
         'import',
         'position',
-        'period',
-        'amounts',
+        'position-delete',
+        'employee-delete',
+        'account-delete',
+        'salary',
         'settings',
         'finalize',
         'send',
@@ -360,7 +362,7 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
       for (const path of [
         '/employees',
         '/accounts',
-        '/send',
+        '/payroll/history',
         '/positions',
         '/payroll/settings',
         '/assets/sample.js',
@@ -384,36 +386,85 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
       )
       assert.equal((await get('/schema', manage)).status, 403)
       assert.equal((await get('/schema', owner)).status, 200)
-      const create = await send(
-        'period',
-        { year: 2027, month: 1, copy: true },
+      const {
+        rows: [now],
+      } = await sql.query(
+        `SELECT extract(year FROM now() AT TIME ZONE 'Asia/Jakarta')::int AS year,extract(month FROM now() AT TIME ZONE 'Asia/Jakarta')::int AS month`,
+      )
+      const key = now.year + '-' + String(now.month).padStart(2, '0')
+      // The seed may already hold this month; start it from a clean slate.
+      const same = `SELECT id FROM payroll_periods WHERE period_year=${now.year} AND period_month=${now.month}`
+      await sql.query(
+        `DELETE FROM payslip_emails WHERE payroll_id IN (SELECT id FROM payrolls WHERE period_id IN (${same}))`,
+      )
+      await sql.query(`DELETE FROM payrolls WHERE period_id IN (${same})`)
+      await sql.query(`DELETE FROM payroll_periods WHERE id IN (${same})`)
+      const totals = async () =>
+        (
+          await sql.query(
+            `SELECT count(DISTINCT e.id)::int AS count,sum(CASE WHEN s.type='EARNING' THEN c.amount ELSE -c.amount END)::int AS net
+            FROM employees e LEFT JOIN employee_components c ON c.employee_id=e.id
+            LEFT JOIN salary_components s ON s.id=c.component_id WHERE e.is_active`,
+          )
+        ).rows[0]
+      const open = await (await get('/payroll', manage)).text()
+      assert.match(open, /Belum final/)
+      const stored = (
+        await sql.query(
+          'SELECT component_id,amount FROM employee_components WHERE employee_id=2',
+        )
+      ).rows
+      const salary = (amounts) => send('salary', { id: '2', amounts }, manage)
+      assert.equal((await salary({})).status, 200)
+      const blocked = await send(
+        'finalize',
+        { period: key, ...(await totals()) },
         manage,
       )
-      assert.equal(create.status, 200)
-      const { id: period } = await create.json()
-      const {
-        rows: [totals],
-      } = await sql.query(
-        'SELECT count(*),sum(net_pay) FROM payrolls WHERE period_id=$1',
-        [period],
-      )
-      assert.deepEqual(totals, { count: '26', sum: '51360000' })
-      const id = (
-        await sql.query('SELECT id FROM payrolls WHERE period_id=$1 LIMIT 1', [
-          period,
-        ])
-      ).rows[0].id
+      assert.equal(blocked.status, 400)
+      assert.match((await blocked.json()).error, /Periksa gaji: /)
       assert.equal(
-        (await send('amounts', { id, period, amounts: { 1: 500000 } }, manage))
-          .status,
+        (
+          await salary(
+            Object.fromEntries(
+              stored.map((r) => [r.component_id, String(r.amount)]),
+            ),
+          )
+        ).status,
         200,
       )
-      assert.equal((await send('finalize', { period }, manage)).status, 200)
+      const expected = await totals()
+      assert.equal(expected.count, 26)
+      const finalize = (body) => send('finalize', body, manage)
       assert.equal(
-        (await send('amounts', { id, period, amounts: {} }, manage)).status,
+        (await finalize({ period: key, count: 26, net: 1 })).status,
         409,
       )
-      assert.equal((await send('send', { period }, manage)).status, 409)
+      assert.equal(
+        (await finalize({ period: '2020-01', ...expected })).status,
+        409,
+      )
+      assert.equal(
+        (await finalize({ period: key, ...expected, send: true })).status,
+        200,
+      )
+      assert.equal((await finalize({ period: key, ...expected })).status, 409)
+      const {
+        rows: [locked],
+      } = await sql.query(
+        `SELECT t.id,t.status,count(p.id)::int AS count,sum(p.net_pay)::int AS net FROM payroll_periods t
+        JOIN payrolls p ON p.period_id=t.id WHERE t.id IN (${same}) GROUP BY t.id`,
+      )
+      assert.equal(locked.status, 'FINALIZED')
+      assert.deepEqual([locked.count, locked.net], [26, expected.net])
+      assert.equal(
+        (await send('send', { period: locked.id }, manage)).status,
+        409,
+      )
+      assert.match(
+        await (await get('/payroll/history', manage)).text(),
+        /Ekspor CSV/,
+      )
       assert.equal(
         (await send('position', { name: 'New job' }, manage)).status,
         200,
@@ -465,6 +516,71 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
       await (await get('/payroll/settings', owner)).text(),
       /Director/,
     )
+  })
+  await t.test('deleting keeps history and protects accounts', async () => {
+    const temp = { ...user('ADMIN', 'temp'), employee_id: '10' }
+    const linked = { ...user('VIEWER', 'linked'), employee_id: '11' }
+    for (const person of [temp, linked]) {
+      assert.equal((await send('accounts', person, owner)).status, 200)
+      person.id = (
+        await sql.query('SELECT id FROM users WHERE email=$1', [person.email])
+      ).rows[0].id
+    }
+    const session = await login(temp.email)
+    const count = async (query, id) =>
+      (await sql.query(query, [id])).rows.length
+
+    const job = await (
+      await send('position', { name: 'Temporary' }, owner)
+    ).json()
+    assert.equal(
+      (await send('position-delete', { id: '1' }, owner)).status,
+      409,
+    )
+    assert.equal(
+      (await send('position-delete', { id: job.id }, owner)).status,
+      200,
+    )
+
+    // Without account rights, an employee who has one can't be deleted.
+    assert.equal(
+      (await send('employee-delete', { id: '11' }, session)).status,
+      403,
+    )
+    assert.equal(
+      (await send('account-delete', { id: linked.id }, session)).status,
+      403,
+    )
+    assert.equal(
+      (await send('employee-delete', { id: '27' }, owner)).status,
+      400,
+    )
+    assert.equal((await send('account-delete', { id: '1' }, owner)).status, 400)
+
+    assert.equal(
+      (await send('account-delete', { id: temp.id }, owner)).status,
+      200,
+    )
+    assert.equal((await get('/payroll', session)).status, 307)
+    assert.equal(await count('SELECT 1 FROM employees WHERE id=$1', '10'), 1)
+    assert.match(
+      await (await get('/accounts/activity?q=temp', owner)).text(),
+      /Akun dihapus/,
+    )
+
+    const paid = 'SELECT 1 FROM payrolls WHERE employee_name=$1'
+    const {
+      rows: [person],
+    } = await sql.query('SELECT full_name FROM employees WHERE id=11')
+    const before = await count(paid, person.full_name)
+    assert(before > 0)
+    assert.equal(
+      (await send('employee-delete', { id: '11' }, owner)).status,
+      200,
+    )
+    assert.equal(await count('SELECT 1 FROM employees WHERE id=$1', '11'), 0)
+    assert.equal(await count('SELECT 1 FROM users WHERE id=$1', linked.id), 0)
+    assert.equal(await count(paid, person.full_name), before)
   })
   await t.test('session invalidation, account status and reset', async () => {
     assert.equal(

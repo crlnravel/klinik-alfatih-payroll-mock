@@ -150,7 +150,7 @@ export default function Header({ allowed, page, user }) {
   )
 }
 
-export function Subnav({ page, allowed, period }) {
+export function Subnav({ page, allowed }) {
   const links = Object.entries(groups[parentPage(page)] || {}).filter(
     ([path]) => allowed.includes(path),
   )
@@ -161,7 +161,7 @@ export function Subnav({ page, allowed, period }) {
         <Link
           key={path}
           aria-current={path === page ? 'page' : undefined}
-          href={'/' + path + (period ? '?period=' + period : '')}
+          href={'/' + path}
         >
           {label}
         </Link>

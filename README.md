@@ -4,13 +4,13 @@ Next.js App Router with PostgreSQL, Node 22.12+ and npm. The web app uses indivi
 
 ## Default access
 
-| Role | Read payroll and salary lines | Employees and bank details | Edit and finalize payroll | Slips and settings | Accounts, audit and schema |
+| Role | Read payroll and salary lines | Employees and bank details | Finalize payroll | Slips and settings | Accounts, audit and schema |
 | --- | --- | --- | --- | --- | --- |
 | Viewer | Yes | No | No | No | No |
 | Admin | Yes | Yes | Yes | Yes | No |
 | Super Admin | Yes | Yes | Yes | Yes | Yes |
 
-By default, Viewer sees **all employees' names and pay**, including drafts. Reserve this role for authorized reviewers. All roles can change their own password. Employee job titles are independent of login accounts. Importing staff never creates logins.
+By default, Viewer sees **all employees' names and pay**, including the month not yet finalized. Reserve this role for authorized reviewers. All roles can change their own password. Employee job titles are independent of login accounts. Importing staff never creates logins.
 
 Open Manajemen pengguna → Peran & hak akses as Super Admin to create roles and edit permissions. Changes are logged and revoke sessions for affected roles. Payroll editing, delivery and slip settings require payroll read access. Directory access includes bank details and employee pay components. Account administration, role changes, audit access and the database diagram are reserved for Super Admin. Under Akun, a Super Admin can create users, change roles, reset passwords and suspend access. Changes revoke the target's sessions. A Super Admin cannot edit their own access or suspend themselves. Changing your password signs you out everywhere. Sessions expire after eight hours. Ten failed attempts in ten minutes throttle login for that email.
 
@@ -20,13 +20,17 @@ Open Manajemen pengguna → Peran & hak akses as Super Admin to create roles and
 2. Set `DATABASE_URL` in the migration shell to the migration owner's URI. Supply `OWNER_EMAIL` and `OWNER_PASSWORD` from a private secret source for this step only. Run `npm run db:init` once. A fresh database starts with the owner account, linked to employee KAF-001 with the jabatan Administrasi. Use `npm run db:init -- --demo` only on a fresh local database to include 26 fictional employees. Use `npm run db:init -- --existing` for the original PostgreSQL schema. Existing users with placeholder or incompatible password hashes need a Super Admin reset.
 3. Run `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/runtime.sql` as the database owner. Remove the migration and bootstrap credentials from the app environment. Copy `.env.example` to `.env.local`, set the runtime database URL for clinic_app, and set APP_ORIGIN to the exact browser origin without a trailing slash. Use HTTPS behind a reverse proxy on a hosted deployment. Only the runtime credentials belong in the deployed environment.
 4. Run `npm run build` then `npm start`. Open http://127.0.0.1:3467/login locally. The default bind is loopback. A proxy must forward to this port. Use `npm run dev` for development.
-5. Sign in with the initial owner's email and password. Create named accounts in Manajemen pengguna → Akun. Select an unassigned employee for each account. Use Pengaturan profil to rotate credentials. Keep at least one active owner. No default passwords or public registration.
+5. Sign in with the initial owner's email and password. Create named accounts in Manajemen pengguna → Akun. Select an unassigned employee for each account. Use Profil saya to change your password. Keep at least one active owner. No default passwords or public registration.
 
 The schema scripts run together in a transaction. The migration script also accepts a local, gitignored .local/migration.env. The app does not load that file. DB sessions store only token digests. Requests that mutate data must use POST, JSON and the configured origin. The browser receives role-specific server projections. Account and payroll changes are logged in audit_logs.
 
 ## Payroll
 
-CSV imports use public/karyawan.csv and commit in one transaction. Store account numbers as text. New periods snapshot active employees and their default amounts. Copying takes the preceding calendar month's lines when available. Once finalized the period is locked. Current employees and previously issued payroll snapshots are separate.
+CSV imports use public/karyawan.csv and commit in one transaction. Store account numbers as text. Monthly pay is entered on each employee's Gaji tab. This month and last month are read live from those records, so nothing is created or copied by hand. Finalizing (on Slip gaji) snapshots the active employees, locks the month and, when mail is on, queues the slips. Riwayat lists finalized months and exports them as CSV.
+
+## Deleting
+
+A position can be deleted once no employee uses it. Deleting an account keeps the employee. Deleting an employee also deletes their account, which only a Super Admin can do. You cannot delete your own account. Finalized payroll and the activity log are kept after either deletion.
 
 Mail is off by default. To queue real payslips, configure MAIL_ENABLED=true on the app and worker, MAIL_FROM and SMTP_URL (smtps://) on the worker. Run `npm run mail` to process queued messages. The worker attaches a plain text slip, refuses example.com, records sent or failed status, and only processes finalized periods. Test against a private mail sandbox before enabling delivery. An interruption between provider acceptance and database commit can produce a duplicate. Check provider logs before retrying.
 
@@ -41,3 +45,7 @@ Back up the database and run `psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f db/0
 ## Upgrading from employee-linked accounts
 
 Back up the database, then run `psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f db/004_roles.sql -f db/runtime.sql` as migration owner before deploying this version. Run once for existing installations with migration 003. Fresh initialization already includes 004. The runtime grant is required before sign-in.
+
+## Upgrading to deletion and automatic periods
+
+Back up the database, then run `psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f db/005_deletion.sql -f db/runtime.sql` once as migration owner before deploying this version. Fresh initialization already includes 005.

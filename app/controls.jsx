@@ -224,12 +224,14 @@ export function Form({
         <div className="dialog-actions">
           {close && (
             <button className="btn" type="button" onClick={close}>
-              Batal
+              {submit ? 'Batal' : 'Tutup'}
             </button>
           )}
-          <button className="btn btn-primary" disabled={disabled || busy}>
-            {busy ? 'Memproses…' : submit}
-          </button>
+          {submit && (
+            <button className="btn btn-primary" disabled={disabled || busy}>
+              {busy ? 'Memproses…' : submit}
+            </button>
+          )}
         </div>
       )}
     </form>
@@ -487,6 +489,47 @@ export function amountsOf(fields) {
     Object.entries(fields)
       .filter(([k]) => k.startsWith('component-'))
       .map(([k, v]) => [k.slice(10), v]),
+  )
+}
+
+export function Cards({ items }) {
+  return (
+    <dl className="cards">
+      {Object.entries(items).map(([name, value]) => (
+        <div key={name}>
+          <dt>{name}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+// Everything that changes or removes a record, at the bottom of its page.
+export function Actions({ items }) {
+  const list = items.filter(Boolean)
+  if (!list.length) return null
+  return (
+    <section className="info-group action-group">
+      <h2>Aksi</h2>
+      <ul>
+        {list.map((item) => (
+          <li key={item.title}>
+            <div>
+              {item.title}
+              {item.value && <small>{item.value}</small>}
+            </div>
+            <button
+              type="button"
+              className={'btn btn-sm' + (item.danger ? ' btn-danger' : '')}
+              onClick={item.run}
+            >
+              {item.button}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

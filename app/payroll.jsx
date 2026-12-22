@@ -1,23 +1,23 @@
 'use client'
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
   Head,
   Pick,
   Form,
-  Input,
   List,
   Search,
   FilterMenu,
   Empty,
   Copy,
-  Amounts,
-  amountsOf,
-  monthNames,
+  Cards,
   money,
   post,
 } from './controls'
+import MailPreview from './mail-preview'
+import { periodName, rupiah } from '../lib/template.mjs'
+
 const delivery = {
   READY: 'Siap dikirim',
   QUEUED: 'Antrean',
@@ -30,150 +30,132 @@ const deliveryDots = {
   FAILED: '#d93a2b',
   SENT: '#1f9d47',
 }
-export default function Payroll({
-  sending,
-  data,
-  editable,
-  canSend,
-  canDirectory,
-}) {
+const deliveryBadge = {
+  READY: 'b-info',
+  QUEUED: 'b-warning',
+  SENT: 'b-success',
+}
+const unfilled = (p) => Number(p.gross) <= 0 || Number(p.net) < 0
+
+export default function Payroll({ data, canWrite, canSlips, canDirectory }) {
   const router = useRouter()
-  const { periods, selected, people, components } = data
+  const { periods, selected, people, components, settings, mailEnabled } = data
   const [term, search] = useState(''),
     [filters, setFilters] = useState([]),
-    [expanded, expand] = useState(''),
-    [action, setAction] = useState('')
-  const [month, setMonth] = useState(
-    String(selected ? (selected.month % 12) + 1 : new Date().getMonth() + 1),
-  )
-  const [year, setYear] = useState(
-    String(
-      selected
-        ? selected.year + Number(selected.month === 12)
-        : new Date().getFullYear(),
-    ),
-  )
-  const draft = selected?.status === 'DRAFT'
-  const title = sending ? 'Kirim slip gaji' : 'Penggajian'
-  const label = (p) => monthNames[p.month - 1] + ' ' + p.year
-  const choices = Object.fromEntries(periods.map((p) => [p.id, label(p)]))
-  if (!sending && editable && draft) choices.new = '+ Buat periode baru'
+    [dialog, open] = useState(null),
+    [chosen, choose] = useState('')
+  const final = !!selected.id
+  const close = () => open(null)
+  const sum = (key) => people.reduce((s, p) => s + Number(p[key]), 0)
+  const missing = final ? [] : people.filter(unfilled)
+  const sendable = people.filter((p) => p.employee && p.delivery === 'READY')
+  const status = (p) =>
+    final
+      ? canSlips
+        ? p.employee
+          ? [delivery[p.delivery], deliveryBadge[p.delivery]]
+          : ['Karyawan dihapus', '']
+        : ['Final', 'b-success']
+      : unfilled(p)
+        ? ['Gaji belum diisi', 'b-warning']
+        : ['Lengkap', 'b-success']
   const items = people.filter(
     (p) =>
-      (!filters.length || filters.includes(p.delivery)) &&
+      (!filters.length || (p.employee && filters.includes(p.delivery))) &&
       [p.name, p.job].join(' ').toLowerCase().includes(term.toLowerCase()),
   )
-  const total = (key) =>
-    'Rp ' + money(people.reduce((s, p) => s + Number(p[key]), 0))
-  const count = (key) => people.filter((p) => p.delivery === key).length
-  const stats = sending
-    ? {
-        'Total slip': people.length,
-        Terkirim: count('SENT'),
-        'Siap dikirim': count('READY'),
-        Gagal: count('FAILED'),
-      }
-    : {
-        Karyawan: people.length,
-        'Gaji kotor': total('gross'),
-        Potongan: total('deductions'),
-        'Total gaji bersih': total('net'),
-      }
-  const close = () => setAction('')
-  const context = selected && (
-    <div className="period-context">
-      <Pick
-        compact
-        label="Periode"
-        choices={choices}
-        value={selected.id}
-        onChange={(v) =>
-          v === 'new'
-            ? setAction('new')
-            : router.push(location.pathname + '?period=' + v)
-        }
+  // Sending happens with finalizing when email is set up.
+  const sendsNow = canSlips && mailEnabled
+  // The person shown in the preview of an action that covers everyone.
+  const group = dialog === 'send' ? sendable : people
+  const sample = group.find((p) => String(p.id) === chosen) || group[0]
+  const slip = typeof dialog === 'object' ? dialog : null
+  const canSendSlip =
+    slip && final && sendsNow && slip.employee && slip.delivery !== 'QUEUED'
+  const preview = (person) =>
+    canSlips && (
+      <MailPreview
+        settings={settings}
+        components={components}
+        person={person}
+        period={selected}
       />
-      <span className={'badge ' + (draft ? 'b-warning' : 'b-success')}>
-        {draft ? 'Draf' : 'Final'}
-      </span>
-    </div>
+    )
+  const pickPerson = canSlips && group.length > 1 && (
+    <Pick
+      label="Pratinjau untuk"
+      value={sample.id}
+      choices={Object.fromEntries(group.map((p) => [p.id, p.name]))}
+      onChange={choose}
+    />
+  )
+  const mailOff = canSlips && !mailEnabled && (
+    <p className="mail-off">Email belum aktif. Slip belum akan terkirim.</p>
   )
   return (
     <>
-      <Head title={title} context={context}>
-        {editable && !sending && selected && !draft && (
-          <button
-            className="btn btn-primary"
-            data-tour="new-period"
-            onClick={() => setAction('new')}
-          >
-            Buat periode baru
-          </button>
-        )}
-        {editable && !sending && draft && (
+      <Head
+        title="Slip gaji"
+        context={
+          <div className="period-context">
+            <Pick
+              compact
+              label="Periode"
+              choices={Object.fromEntries(
+                periods.map((p) => [p.key, periodName(p)]),
+              )}
+              value={selected.key}
+              onChange={(key) => router.push('/payroll?period=' + key)}
+            />
+            <span className={'badge ' + (final ? 'b-success' : 'b-warning')}>
+              {final ? 'Final' : 'Belum final'}
+            </span>
+          </div>
+        }
+      >
+        {!final && canWrite && !!people.length && (
           <button
             className="btn btn-primary"
             data-tour="finalize"
-            onClick={() => setAction('final')}
+            onClick={() => open('final')}
           >
-            Finalisasi periode
+            {sendsNow ? 'Finalisasi dan kirim' : 'Finalisasi'}
           </button>
         )}
-        {sending && selected && !draft && (
+        {final && sendsNow && !!sendable.length && (
           <button
             className="btn btn-primary"
             data-tour="send-all"
-            disabled={!count('READY')}
-            onClick={() => setAction('all')}
+            onClick={() => open('send')}
           >
-            Kirim {count('READY')} slip
+            Kirim {sendable.length} slip
           </button>
         )}
       </Head>
-      {sending && draft ? (
-        <Empty title="Slip tersedia setelah periode difinalisasi">
-          <Link
-            className="btn btn-primary"
-            href={'/payroll?period=' + selected.id}
-          >
-            Buka daftar gaji
-          </Link>
-        </Empty>
-      ) : !selected ? (
-        sending ? (
-          <Empty title="Belum ada slip gaji">
-            <Link className="btn btn-primary" href="/payroll">
-              Buka daftar gaji
+      {!people.length ? (
+        <Empty title="Belum ada karyawan aktif">
+          {canDirectory ? (
+            <Link className="btn btn-primary" href="/employees">
+              Tambah karyawan
             </Link>
-          </Empty>
-        ) : (
-          <Empty title="Belum ada periode gaji">
-            {data.staff === 0 && canDirectory ? (
-              <Link className="btn btn-primary" href="/employees">
-                Tambah karyawan
-              </Link>
-            ) : editable ? (
-              <button
-                className="btn btn-primary"
-                data-tour="new-period"
-                onClick={() => setAction('new')}
-              >
-                Buat periode baru
-              </button>
-            ) : (
-              <button
-                className="btn btn-primary"
-                onClick={() => router.refresh()}
-              >
-                Muat ulang
-              </button>
-            )}
-          </Empty>
-        )
+          ) : (
+            <button
+              className="btn btn-primary"
+              onClick={() => router.refresh()}
+            >
+              Muat ulang
+            </button>
+          )}
+        </Empty>
       ) : (
         <>
-          <div className={'stats ' + (sending ? '' : 'payroll')}>
-            {Object.entries(stats).map(([name, value]) => (
+          <div className="stats payroll">
+            {Object.entries({
+              Karyawan: people.length,
+              'Gaji kotor': rupiah(sum('gross')),
+              Potongan: rupiah(sum('deductions')),
+              'Total gaji bersih': rupiah(sum('net')),
+            }).map(([name, value]) => (
               <div className="stat" key={name}>
                 <span>{name}</span>
                 <b>{value}</b>
@@ -186,7 +168,7 @@ export default function Payroll({
               set={search}
               placeholder="Cari nama atau jabatan"
             />
-            {sending && (
+            {final && canSlips && (
               <FilterMenu
                 label="Status kirim"
                 value={filters}
@@ -201,211 +183,161 @@ export default function Payroll({
             items={items}
             unit="karyawan"
             empty={
-              people.length ? (
-                <Empty title="Tidak ada hasil">
-                  <button
-                    className="btn btn-primary"
-                    onClick={() => {
-                      search('')
-                      setFilters([])
-                    }}
-                  >
-                    Hapus filter
-                  </button>
-                </Empty>
-              ) : (
-                <Empty title="Belum ada karyawan di periode ini">
-                  <Link
-                    className="btn btn-primary"
-                    href={canDirectory ? '/employees' : '/settings'}
-                  >
-                    {canDirectory ? 'Lihat karyawan' : 'Pengaturan profil'}
-                  </Link>
-                </Empty>
-              )
-            }
-            headers={
-              sending
-                ? ['Karyawan', 'Gaji bersih', 'Status kirim', '']
-                : ['Karyawan', 'Gaji kotor', 'Potongan', 'Gaji bersih', '']
-            }
-            render={(p) => (
-              <Fragment key={p.id}>
-                <tr
-                  className="record"
-                  onClick={() => expand(expanded === p.id ? '' : p.id)}
+              <Empty title="Tidak ada hasil">
+                <button
+                  className="btn btn-primary"
+                  onClick={() => {
+                    search('')
+                    setFilters([])
+                  }}
                 >
+                  Hapus filter
+                </button>
+              </Empty>
+            }
+            headers={[
+              'Karyawan',
+              'Gaji kotor',
+              'Potongan',
+              'Gaji bersih',
+              'Status',
+            ]}
+            render={(p) => {
+              const [text, tone] = status(p)
+              return (
+                <tr key={p.id} className="record" onClick={() => open(p)}>
                   <td>
-                    {p.name}
+                    <button type="button" className="row-open">
+                      {p.name}
+                    </button>
                     <small>{p.job}</small>
                   </td>
-                  {sending ? (
-                    <>
-                      <td>{money(p.net)}</td>
-                      <td>
-                        <span className="badge b-info">
-                          {delivery[p.delivery]}
-                        </span>
-                      </td>
-                    </>
-                  ) : (
-                    <>
-                      <td>{money(p.gross)}</td>
-                      <td>{money(p.deductions)}</td>
-                      <td>{money(p.net)}</td>
-                    </>
-                  )}
+                  <td>{money(p.gross)}</td>
+                  <td>{money(p.deductions)}</td>
+                  <td>{money(p.net)}</td>
                   <td>
-                    <button
-                      className="reveal"
-                      aria-label={'Rincian ' + p.name}
-                      aria-expanded={expanded === p.id}
-                    />
+                    <span className={'badge ' + tone}>{text}</span>
                   </td>
                 </tr>
-                {expanded === p.id && (
-                  <tr>
-                    <td colSpan={sending ? 4 : 5}>
-                      <div className="detail">
-                        <dl>
-                          {components.map((c) => (
-                            <div key={c.id}>
-                              <dt>{c.name}</dt>
-                              <dd>{money(p.amounts?.[c.id])}</dd>
-                            </div>
-                          ))}
-                          {sending && (
-                            <>
-                              <div>
-                                <dt>Email</dt>
-                                <dd>{p.email}</dd>
-                              </div>
-                              <div>
-                                <dt>Rekening</dt>
-                                <dd>
-                                  {p.bank} {p.number}{' '}
-                                  {p.number && <Copy value={p.number} />}
-                                </dd>
-                              </div>
-                            </>
-                          )}
-                        </dl>
-                        {editable && (sending || draft) && (
-                          <button
-                            className="btn btn-sm"
-                            onClick={() => setAction(p)}
-                          >
-                            {sending ? 'Pratinjau dan kirim' : 'Ubah'}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
-            )}
+              )
+            }}
           />
         </>
       )}
-      {action === 'new' && (
-        <Form
-          title="Buat periode baru"
-          submit="Buat periode"
-          close={close}
-          onSave={async (f) => {
-            const result = await post('period', {
-              month,
-              year,
-              copy: !!f.copy,
-            })
-            return '/payroll?period=' + result.id
-          }}
-        >
-          <Pick
-            label="Bulan"
-            value={month}
-            choices={Object.fromEntries(monthNames.map((m, i) => [i + 1, m]))}
-            onChange={setMonth}
-          />
-          <label className="field">
-            Tahun
-            <input
-              type="number"
-              className="input"
-              min="2000"
-              max="2100"
-              value={year}
-              onChange={(e) => setYear(e.target.value)}
-              required
-            />
-          </label>
-          <label>
-            <input type="checkbox" name="copy" defaultChecked={!!selected} />{' '}
-            Salin dari bulan lalu
-          </label>
-        </Form>
-      )}
-      {action === 'final' && (
+      {dialog === 'final' && (
         <Form
           title="Finalisasi periode"
-          submit="Finalisasi"
+          submit={sendsNow ? 'Finalisasi dan kirim' : 'Finalisasi'}
+          disabled={!!missing.length}
           close={close}
           onSave={async () => {
-            await post('finalize', { period: selected.id })
-            return (canSend ? '/send' : '/payroll') + '?period=' + selected.id
-          }}
-        >
-          <p>
-            {label(selected)} · {people.length} karyawan · {total('net')}
-          </p>
-          <p>Gaji tidak dapat diubah setelah finalisasi.</p>
-        </Form>
-      )}
-      {typeof action === 'object' && !sending && (
-        <Form
-          title={action.name}
-          close={close}
-          submit="Simpan"
-          onSave={async (f) => {
-            await post('amounts', {
-              period: selected.id,
-              id: action.id,
-              amounts: amountsOf(f),
+            await post('finalize', {
+              period: selected.key,
+              count: people.length,
+              net: sum('net'),
+              send: sendsNow,
             })
+            return '/payroll?period=' + selected.key
           }}
         >
-          <Amounts components={components} values={action.amounts} />
-        </Form>
-      )}
-      {sending && action && (
-        <Form
-          title={action.name || 'Kirim slip gaji'}
-          submit="Masukkan antrean"
-          close={close}
-          onSave={async () => {
-            await post('send', { period: selected.id, id: action.id })
-          }}
-        >
-          <p>
-            {label(selected)} · {action.email || count('READY') + ' karyawan'}
-          </p>
-          {action.id && (
+          <Cards
+            items={{
+              Periode: periodName(selected),
+              Karyawan: people.length,
+              'Total gaji bersih': rupiah(sum('net')),
+            }}
+          />
+          {missing.length ? (
+            <div className="warning">
+              <b>Gaji belum diisi</b>
+              {missing.map((p) =>
+                canDirectory ? (
+                  <Link key={p.id} href={`/employees/${p.employee}?tab=gaji`}>
+                    {p.name}
+                  </Link>
+                ) : (
+                  <span key={p.id}>{p.name}</span>
+                ),
+              )}
+            </div>
+          ) : (
             <>
-              <p>
-                {action.job} · {action.bank} {action.number}{' '}
-                {action.number && <Copy value={action.number} />}
-              </p>
-              <dl>
-                {components.map((c) => (
-                  <div key={c.id}>
-                    <dt>{c.name}</dt>
-                    <dd>{money(action.amounts?.[c.id])}</dd>
-                  </div>
-                ))}
-              </dl>
-              <b>Gaji bersih Rp {money(action.net)}</b>
+              {pickPerson}
+              {preview(sample)}
+              <p>Gaji tidak dapat diubah setelah finalisasi.</p>
+              {mailOff}
             </>
           )}
+        </Form>
+      )}
+      {dialog === 'send' && (
+        <Form
+          title="Kirim slip gaji"
+          submit={`Kirim ${sendable.length} slip`}
+          close={close}
+          onSave={async () => {
+            await post('send', { period: selected.id })
+          }}
+        >
+          <Cards
+            items={{
+              Periode: periodName(selected),
+              Penerima: sendable.length,
+              'Total gaji bersih': rupiah(
+                sendable.reduce((s, p) => s + Number(p.net), 0),
+              ),
+            }}
+          />
+          {pickPerson}
+          {preview(sample)}
+        </Form>
+      )}
+      {slip && (
+        <Form
+          title={slip.name}
+          submit={
+            canSendSlip
+              ? slip.delivery === 'SENT'
+                ? 'Kirim ulang'
+                : 'Kirim'
+              : null
+          }
+          close={close}
+          onSave={async () => {
+            await post('send', { period: selected.id, id: slip.id })
+          }}
+        >
+          <Cards
+            items={{
+              Periode: periodName(selected),
+              Jabatan: slip.job,
+              'Gaji bersih': rupiah(slip.net),
+              ...(slip.number && {
+                Rekening: (
+                  <>
+                    {slip.bank} {slip.number} <Copy value={slip.number} />
+                  </>
+                ),
+              }),
+            }}
+          />
+          {canSlips && slip.employee ? (
+            preview(slip)
+          ) : (
+            <Cards
+              items={Object.fromEntries(
+                components
+                  .filter((c) => Number(slip.amounts?.[c.id]))
+                  .map((c) => [c.name, rupiah(slip.amounts[c.id])]),
+              )}
+            />
+          )}
+          {!final && canDirectory && (
+            <Link className="btn" href={`/employees/${slip.employee}?tab=gaji`}>
+              Ubah gaji
+            </Link>
+          )}
+          {final && slip.employee && mailOff}
         </Form>
       )}
     </>
