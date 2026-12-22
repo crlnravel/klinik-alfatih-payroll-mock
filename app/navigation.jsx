@@ -29,6 +29,49 @@ export function Sections({ allowed, page, drawer = false }) {
 
 export default function Header({ allowed, page, user }) {
   const menu = useRef(null)
+  const words = user.name.trim().split(/\s+/)
+  const initials =
+    [words[0], words.length > 1 ? words.at(-1) : '']
+      .map((word) => Array.from(word)[0])
+      .join('')
+      .toUpperCase() || '?'
+  const content = (
+    <div className="menu-body">
+      <div className="menu-identity">
+        <div>
+          {user.name}
+          <small>{roleNames[user.role]}</small>
+        </div>
+        <button
+          className="btn"
+          aria-label="Tutup menu"
+          onClick={() => menu.current.close()}
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+          >
+            <path d="M4 4l12 12M4 16L16 4" />
+          </svg>
+        </button>
+      </div>
+      <Sections allowed={allowed} page={page} drawer />
+      <button
+        className="btn signout"
+        onClick={async () => {
+          await post('logout')
+          location.replace('/login')
+        }}
+      >
+        Keluar
+      </button>
+    </div>
+  )
   const shortcuts = navigation(allowed)
     .filter((group) => group.shortcuts)
     .flatMap((group) => group.links)
@@ -43,14 +86,23 @@ export default function Header({ allowed, page, user }) {
           {shortcuts.map((link) => destination(page, link))}
         </nav>
         <button
+          className="btn menu-trigger avatar"
+          popoverTarget="account-popover"
+          aria-label={`Menu · ${user.name}`}
+        >
+          <span aria-hidden="true">{initials}</span>
+        </button>
+        <div id="account-popover" popover="auto">
+          {content}
+        </div>
+        <button
           type="button"
-          className="btn menu-trigger"
-          aria-label="Menu"
+          className="btn menu-trigger hamburger"
+          aria-label={`Menu · ${user.name}`}
           aria-haspopup="dialog"
           aria-controls="site-menu"
           onClick={() => menu.current.showModal()}
         >
-          <span>Menu</span>
           <svg
             aria-hidden="true"
             width="21"
@@ -72,41 +124,7 @@ export default function Header({ allowed, page, user }) {
           if (e.target === menu.current) menu.current.close()
         }}
       >
-        <div className="menu-body">
-          <div className="menu-identity">
-            <div>
-              {user.name}
-              <small>{roleNames[user.role]}</small>
-            </div>
-            <button
-              className="btn"
-              aria-label="Tutup menu"
-              onClick={() => menu.current.close()}
-            >
-              <svg
-                aria-hidden="true"
-                width="20"
-                height="20"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-              >
-                <path d="M4 4l12 12M4 16L16 4" />
-              </svg>
-            </button>
-          </div>
-          <Sections allowed={allowed} page={page} drawer />
-          <button
-            className="btn signout"
-            onClick={async () => {
-              await post('logout')
-              location.replace('/login')
-            }}
-          >
-            Keluar
-          </button>
-        </div>
+        {content}
       </dialog>
     </header>
   )

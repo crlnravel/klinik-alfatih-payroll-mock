@@ -1895,8 +1895,25 @@ dialog::backdrop {
 .menu-groups .operational {
   display: none;
 }
-.menu-trigger {
-  gap: 12px;
+.bar .menu-trigger {
+  background: transparent;
+  border: 0;
+  padding: 0 4px;
+  gap: 10px;
+}
+.menu-trigger span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 600;
+  color: white;
+  background: var(--ink);
+}
+.menu-trigger:hover span {
+  background: #35383b;
 }
 .menu-trigger:after {
   content: '';
@@ -2004,6 +2021,7 @@ body:has(#site-menu[open]) {
     display: none;
   }
   .bar .menu-trigger {
+    background: white;
     width: 44px;
     height: 44px;
     padding: 0;
@@ -2091,5 +2109,42 @@ body:has(#site-menu[open]) {
     transition:
       background-color 150ms,
       color 150ms;
+  }
+}
+.bar .hamburger,
+#account-popover .menu-identity button {
+  display: none;
+}
+#account-popover {
+  position: absolute;
+  inset: 66px max(4%, calc((100% - 1120px) / 2)) auto auto;
+  margin: 0;
+  padding: 0;
+  width: 288px;
+  max-height: calc(100dvh - 82px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: 0 8px 32px #10111218;
+  color: var(--ink);
+}
+#account-popover .menu-body {
+  padding: 14px;
+}
+#account-popover .menu-identity {
+  padding: 6px 10px 14px;
+  font-size: 16px;
+}
+@media (max-width: 920px) {
+  .bar .avatar,
+  #account-popover:popover-open {
+    display: none;
+  }
+  .bar .hamburger {
+    display: flex;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #account-popover:popover-open {
+    animation: enter 160ms ease-out;
   }
 }
