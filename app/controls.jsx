@@ -1,11 +1,6 @@
 'use client'
 import { useEffect, useId, useRef, useState } from 'react'
 
-export const roleNames = {
-  SUPER_ADMIN: 'Super Admin',
-  ADMIN: 'Admin',
-  VIEWER: 'Viewer',
-}
 export const statusNames = {
   PERMANENT: 'Tetap',
   TRAINEE: 'Trainee',

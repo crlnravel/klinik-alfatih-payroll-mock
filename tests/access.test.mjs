@@ -26,6 +26,7 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
     '002_access',
     'seed_dummy',
     '003_employee_accounts',
+    '004_roles',
   ])
     await sql.query(await readFile('db/' + file + '.sql', 'utf8'))
   const password = randomBytes(16).toString('hex')
@@ -129,6 +130,80 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
   )
   const view = await login(viewer.email),
     manage = await login(admin.email)
+  await t.test(
+    'custom roles enforce granular access, protected permissions and session expiry',
+    async () => {
+      const change = (body, cookie = owner) =>
+        send('roles', { changes: [body] }, cookie)
+      for (const cookie of [manage, view]) {
+        assert.match(
+          await (await get('/accounts/roles', cookie)).text(),
+          /Akses ditolak/,
+        )
+        assert.equal(
+          (await change({ name: 'No', permissions: [] }, cookie)).status,
+          403,
+        )
+      }
+      assert.match(
+        await (await get('/accounts/roles', owner)).text(),
+        /Tambah peran/,
+      )
+      for (const permissions of [
+        ['accounts'],
+        ['schema'],
+        ['write'],
+        ['slips'],
+      ])
+        assert.equal(
+          (await change({ name: 'Invalid', permissions })).status,
+          400,
+        )
+      assert.equal(
+        (await change({ code: 'SUPER_ADMIN', revision: 1, permissions: [] }))
+          .status,
+        400,
+      )
+      assert.equal(
+        (await change({ name: 'Operator', permissions: ['payroll', 'slips'] }))
+          .status,
+        200,
+      )
+      const { code } = (
+        await sql.query("select code from access_roles where name='Operator'")
+      ).rows[0]
+      const operator = { ...user(code, 'operator'), employee_id: '6' }
+      assert.equal((await send('accounts', operator, owner)).status, 200)
+      const session = await login(operator.email)
+      assert.equal((await send('period', {}, session)).status, 403)
+      assert.match(
+        await (await get('/send', session)).text(),
+        /Kirim slip gaji/,
+      )
+      assert.equal(
+        (await change({ code, revision: 1, permissions: ['directory'] }))
+          .status,
+        200,
+      )
+      assert.equal(
+        (await change({ code, revision: 1, permissions: ['payroll'] })).status,
+        409,
+      )
+      assert.equal((await get('/send', session)).status, 307)
+      const fresh = await login(operator.email)
+      assert.match(await (await get('/payroll', fresh)).text(), /Akses ditolak/)
+      assert.match(
+        await (await get('/employees', fresh)).text(),
+        /Tambah karyawan/,
+      )
+      assert.match(
+        await (
+          await get('/accounts/activity?action=ROLE_UPDATE', owner)
+        ).text(),
+        /Operator/,
+      )
+    },
+  )
   await t.test(
     'employee details link to the authorized account only',
     async () => {

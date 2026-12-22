@@ -12,7 +12,11 @@ export default async function Page({ params, searchParams }) {
     if (path[0] !== 'login') redirect('/login')
     return <Dashboard />
   }
-  const home = can(user, 'directory') ? 'employees' : 'payroll'
+  const home = can(user, 'directory')
+    ? 'employees'
+    : can(user, 'payroll')
+      ? 'payroll'
+      : 'settings'
   if (!path.length || path[0] === 'login') redirect('/' + home)
   if (path[0] === 'boards') redirect('/' + home)
   if (path.join('/') === 'profile') redirect('/settings')

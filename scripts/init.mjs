@@ -24,6 +24,7 @@ try {
       )
     }
     await db.query(await readFile('db/003_employee_accounts.sql', 'utf8'))
+    await db.query(await readFile('db/004_roles.sql', 'utf8'))
   })
   console.log('Account database initialized.')
 } finally {

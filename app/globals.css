@@ -2402,3 +2402,110 @@ body:has(#site-menu[open]) {
     font-size: 17px;
   }
 }
+.role-scroll {
+  overflow: auto;
+  max-width: 100%;
+}
+.permissions {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.permissions :is(th, td) {
+  text-align: center;
+  padding: 6px 12px;
+  min-width: 140px;
+  border-bottom: 1px solid var(--line);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.permissions th:first-child {
+  text-align: left;
+  width: 38%;
+  min-width: 240px;
+  position: sticky;
+  left: 0;
+  background: white;
+  font-weight: 500;
+}
+.permissions thead th,
+.permissions thead th:first-child {
+  background: #f3f5f6;
+  padding: 14px 12px;
+  font-weight: 600;
+}
+.permissions small {
+  display: block;
+  color: var(--quiet);
+  font-weight: 400;
+}
+.permission {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.permission input {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+.permission input:disabled {
+  cursor: default;
+}
+.new-right,
+.role-save {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.role-note {
+  font-size: 14px;
+  color: var(--quiet);
+  margin: 0;
+}
+.role-save {
+  position: sticky;
+  bottom: 12px;
+  background: white;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.role-save span {
+  margin-right: auto;
+}
+.role-mobile {
+  display: none;
+}
+@media (max-width: 760px) {
+  .role-mobile {
+    display: block;
+  }
+  .permissions :is(td, th):not(:first-child):not(.chosen) {
+    display: none;
+  }
+  .role-scroll .permissions {
+    min-width: 0;
+    table-layout: fixed;
+  }
+  .permissions :is(th, td),
+  .permissions th:first-child {
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+  .permissions th:first-child {
+    width: 63%;
+  }
+  .workspace:has(.permissions) .head {
+    flex-wrap: wrap;
+  }
+  .workspace:has(.permissions) .head .actions {
+    margin-left: auto;
+  }
+}

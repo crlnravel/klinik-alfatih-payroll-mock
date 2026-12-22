@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { navigation, groups, parentPage } from '../lib/navigation.mjs'
-import { post, roleNames } from './controls'
+import { post } from './controls'
 
 function destination(page, [key, label]) {
   return (
@@ -42,7 +42,7 @@ export default function Header({ allowed, page, user }) {
       <div className="menu-identity">
         <div>
           {user.name}
-          <small>{roleNames[user.role]}</small>
+          <small>{user.role_name}</small>
         </div>
         <button
           className="btn"

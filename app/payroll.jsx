@@ -20,7 +20,7 @@ const delivery = {
   FAILED: 'Gagal',
   SENT: 'Terkirim',
 }
-export default function Payroll({ sending, data, editable }) {
+export default function Payroll({ sending, data, editable, canSend }) {
   const { periods, selected, people, components } = data
   const [term, search] = useState(''),
     [filter, setFilter] = useState(''),
@@ -262,7 +262,7 @@ export default function Payroll({ sending, data, editable }) {
           close={close}
           onSave={async () => {
             await post('finalize', { period: selected.id })
-            return '/send?period=' + selected.id
+            return (canSend ? '/send' : '/payroll') + '?period=' + selected.id
           }}
         >
           <p>

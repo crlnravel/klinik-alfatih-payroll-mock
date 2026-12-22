@@ -13,7 +13,9 @@ import {
 import { mutate } from '../../../lib/payroll.mjs'
 import { queue } from '../../../lib/mail.mjs'
 
+import { saveRoles } from '../../../lib/roles.mjs'
 const actions = {
+  roles: 'accounts',
   accounts: 'accounts',
   password: 'password',
   position: 'directory',
@@ -64,11 +66,14 @@ export async function POST(request, { params }) {
     const token = request.cookies.get(cookieName)?.value
     const result = await transaction(async (db) => {
       // Serialize account lifecycle operations before locking the acting session.
-      if (action === 'accounts')
+      if (action === 'accounts' || action === 'roles')
         await db.query('SELECT pg_advisory_xact_lock(412671)')
+      else await db.query('SELECT pg_advisory_xact_lock_shared(412671)')
       const actor = await currentUser(db, token, true)
       authorize(actor, actions[action])
       switch (action) {
+        case 'roles':
+          return saveRoles(db, actor, input)
         case 'accounts':
           return manage(db, actor, input)
         case 'password':

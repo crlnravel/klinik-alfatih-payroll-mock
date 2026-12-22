@@ -2,7 +2,7 @@
 
 Next.js App Router with PostgreSQL, Node 22.12+ and npm. The web app uses individual accounts. Old shared passwords and Python session cookies have no authority.
 
-## Access
+## Default access
 
 | Role | Read payroll and salary lines | Employees and bank details | Edit and finalize payroll | Slips and settings | Accounts, audit and schema |
 | --- | --- | --- | --- | --- | --- |
@@ -10,9 +10,9 @@ Next.js App Router with PostgreSQL, Node 22.12+ and npm. The web app uses indivi
 | Admin | Yes | Yes | Yes | Yes | No |
 | Super Admin | Yes | Yes | Yes | Yes | Yes |
 
-Viewer sees **all employees' names and pay**, including drafts. Reserve this role for authorized reviewers. All roles can change their own password. Employee job titles are independent of login accounts. Importing staff never creates logins.
+By default, Viewer sees **all employees' names and pay**, including drafts. Reserve this role for authorized reviewers. All roles can change their own password. Employee job titles are independent of login accounts. Importing staff never creates logins.
 
-The account menu is in the upper right. Under Akun, a Super Admin can create users, change roles, reset passwords and suspend access. Changes revoke the target's sessions. A Super Admin cannot edit their own access or suspend themselves. Changing your password signs you out everywhere. Sessions expire after eight hours. Ten failed attempts in ten minutes throttle login for that email.
+Open Manajemen pengguna → Peran & hak akses as Super Admin to create roles and edit permissions. Changes are logged and revoke sessions for affected roles. Payroll editing, delivery and slip settings require payroll read access. Directory access includes bank details and employee pay components. Account administration, role changes, audit access and the database diagram are reserved for Super Admin. Under Akun, a Super Admin can create users, change roles, reset passwords and suspend access. Changes revoke the target's sessions. A Super Admin cannot edit their own access or suspend themselves. Changing your password signs you out everywhere. Sessions expire after eight hours. Ten failed attempts in ten minutes throttle login for that email.
 
 ## Setup
 
@@ -37,3 +37,7 @@ Run `npm run build` and then `npm test` with a disposable loopback PostgreSQL mi
 ## Upgrading an existing RBAC installation
 
 Back up the database and run `psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f db/003_employee_accounts.sql` once as migration owner before switching releases. Fresh initializations already apply this migration. Each account requires a unique employee. Existing logins are matched by email. Unmatched logins get inactive ACC- employee records under Administrasi to exclude them from future payroll until verified. Employee payroll eligibility and account access remain separate. Disable the account separately when revoking access. Login email and display name remain independent from payroll contact fields.
+
+## Upgrading from employee-linked accounts
+
+Back up the database, then run `psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f db/004_roles.sql -f db/runtime.sql` as migration owner before deploying this version. Run once for existing installations with migration 003. Fresh initialization already includes 004. The runtime grant is required before sign-in.

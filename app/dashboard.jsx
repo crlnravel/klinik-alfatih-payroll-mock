@@ -1,23 +1,18 @@
 'use client'
 import { useState, useEffect } from 'react'
-import {
-  Head,
-  Pick,
-  Form,
-  Input,
-  List,
-  Search,
-  roleNames,
-  post,
-} from './controls'
+import { Head, Pick, Form, Input, List, Search, post } from './controls'
 import Directory from './directory'
 import Payroll from './payroll'
+import Roles from './roles'
+import { rights } from '../lib/permissions.mjs'
 
 import { InfoGroup } from './controls'
 import Header, { Sections, Subnav } from './navigation'
 
 const eventLabels = {
   LOGIN: 'Masuk',
+  ROLE_CREATE: 'Peran dibuat',
+  ROLE_UPDATE: 'Hak akses diubah',
   LOGOUT: 'Keluar',
   CREATE: 'Akun dibuat',
   UPDATE: 'Akun diubah',
@@ -72,6 +67,7 @@ function Activity({ data }) {
   )
 }
 function Accounts({ user, data, tabs }) {
+  const roleNames = Object.fromEntries(data.roles.map((r) => [r.code, r.name]))
   const chosen = data.choices.find((e) => e.id === data.createFor)
   const [editing, edit] = useState(
       chosen
@@ -235,16 +231,12 @@ function Accounts({ user, data, tabs }) {
             onChange={(role) => edit({ ...editing, role })}
           />
           <small>
-            {
-              {
-                VIEWER:
-                  'Lihat gaji dan rinciannya tanpa data bank atau kontak.',
-                ADMIN:
-                  'Kelola karyawan, jabatan, penggajian, slip, dan pengaturan.',
-                SUPER_ADMIN:
-                  'Semua akses Admin serta pengelolaan akun, aktivitas akun, dan skema database.',
-              }[editing.role]
-            }
+            {editing.role === 'SUPER_ADMIN'
+              ? 'Semua akses, termasuk pengelolaan pengguna dan peran.'
+              : data.roles
+                  .find((r) => r.code === editing.role)
+                  ?.permissions.map((key) => rights[key])
+                  .join(' · ') || 'Hanya profil pribadi'}
           </small>
           <Input
             name="password"
@@ -384,6 +376,7 @@ export default function Dashboard({ user, page, data, allowed }) {
             period={data.selected?.id || data.period}
           />
         )}
+        {page === 'accounts/roles' && <Roles roles={data.roles} />}
         {page === 'accounts/activity' && <Activity data={data} />}
         {page === 'accounts' && (
           <Accounts tabs={tabs} user={user} data={data} />
@@ -401,7 +394,7 @@ export default function Dashboard({ user, page, data, allowed }) {
               title="Pengaturan profil"
               context={
                 <p>
-                  {user.name} · {user.email} · {roleNames[user.role]}
+                  {user.name} · {user.email} · {user.role_name}
                 </p>
               }
             />
@@ -441,7 +434,12 @@ export default function Dashboard({ user, page, data, allowed }) {
           <Payroll
             sending={page === 'send'}
             data={data}
-            editable={allowed.includes('send')}
+            canSend={allowed.includes('send')}
+            editable={
+              page === 'send' ||
+              user.permissions.includes('write') ||
+              user.role === 'SUPER_ADMIN'
+            }
           />
         )}
       </main>
