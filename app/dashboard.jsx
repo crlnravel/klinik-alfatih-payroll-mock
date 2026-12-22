@@ -1,6 +1,18 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { Head, Pick, Form, Input, List, Search, post } from './controls'
+import { useRouter } from 'next/navigation'
+import {
+  Head,
+  Pick,
+  Form,
+  Input,
+  List,
+  Search,
+  FilterMenu,
+  Empty,
+  post,
+} from './controls'
+import Tour from './tour'
 import Directory from './directory'
 import Payroll from './payroll'
 import Roles from './roles'
@@ -20,39 +32,50 @@ const eventLabels = {
   PASSWORD_CHANGE: 'Kata sandi diubah',
 }
 function Activity({ data }) {
-  const [term, search] = useState(data.q)
-  function filter(page = 1, action = data.action) {
-    location.assign(
-      '/accounts/activity?' + new URLSearchParams({ q: term, action, page }),
+  const router = useRouter()
+  const [term, search] = useState(data.q),
+    [actions, setActions] = useState(data.actions)
+  function filter(page = 1, selected = actions, q = term) {
+    router.replace(
+      '/accounts/activity?' +
+        new URLSearchParams({ q, action: selected.join(','), page }),
+      { scroll: false },
     )
   }
+  useEffect(() => {
+    if (term.trim() === data.q) return
+    const timer = setTimeout(() => filter(1), 300)
+    return () => clearTimeout(timer)
+  }, [term, actions])
   return (
     <>
       <Head title="Aktivitas akun" />
-      <form
-        className="toolbar"
-        onSubmit={(e) => {
-          e.preventDefault()
-          filter()
-        }}
-      >
-        <div className="activity-search">
-          <Search value={term} set={search} placeholder="Cari nama" />
-          <button className="btn">Cari</button>
-        </div>
-        <Pick
-          compact
+      <div className="toolbar">
+        <Search value={term} set={search} placeholder="Cari nama pengguna" />
+        <FilterMenu
           label="Aktivitas"
-          choices={{ '': 'Semua aktivitas', ...eventLabels }}
-          value={data.action}
-          onChange={(action) => filter(1, action)}
+          choices={eventLabels}
+          value={actions}
+          onChange={(selected) => {
+            setActions(selected)
+            filter(1, selected)
+          }}
         />
-      </form>
+      </div>
       <List
         items={data.events}
         pagination={{ total: data.total, current: data.current, go: filter }}
         unit="aktivitas"
         headers={['Waktu (WIB)', 'Aktivitas', 'Oleh']}
+        empty={
+          <Empty
+            title={
+              data.q || data.actions.length
+                ? 'Tidak ada hasil'
+                : 'Belum ada aktivitas'
+            }
+          />
+        }
         render={(e) => (
           <tr key={e.id}>
             <td>{e.time}</td>
@@ -80,10 +103,10 @@ function Accounts({ user, data, tabs }) {
         : null,
     ),
     [term, search] = useState(''),
-    [role, select] = useState('')
+    [roles, setRoles] = useState([])
   const people = data.people.filter(
     (p) =>
-      (!role || p.role === role) &&
+      (!roles.length || roles.includes(p.role)) &&
       [p.name, p.email, p.employee_code, p.full_name]
         .join(' ')
         .toLowerCase()
@@ -148,23 +171,25 @@ function Accounts({ user, data, tabs }) {
               Tambah akun
             </button>
           </Head>
-          {!data.choices.length && (
-            <p>Semua karyawan aktif sudah memiliki akun.</p>
-          )}
+          {!data.choices.length && <p>Tidak ada karyawan aktif tanpa akun.</p>}
           <div className="toolbar">
-            <Search value={term} set={search} />
-            <Pick
-              compact
+            <Search
+              value={term}
+              set={search}
+              placeholder="Cari nama atau email"
+            />
+            <FilterMenu
               label="Peran"
-              value={role}
-              choices={{ '': 'Semua peran', ...roleNames }}
-              onChange={select}
+              value={roles}
+              choices={roleNames}
+              onChange={setRoles}
             />
           </div>
           <List
             items={people}
-            key={term + role}
+            key={[term, roles].join('|')}
             unit="akun"
+            empty={<Empty title="Tidak ada hasil" />}
             headers={['Nama', 'Peran', 'Status', '']}
             render={(p) => (
               <tr
@@ -205,7 +230,11 @@ function Accounts({ user, data, tabs }) {
           }
           submit="Simpan"
           onSave={async (f) => {
-            await post('accounts', { ...f, id: editing.id, active: !!f.active })
+            await post('accounts', {
+              ...f,
+              id: editing.id,
+              active: !!f.active,
+            })
             if (chosen) return '/employees/' + f.employee_id
           }}
         >
@@ -374,6 +403,11 @@ export default function Dashboard({ user, page, data, allowed }) {
   return (
     <>
       <Header page={page} user={user} allowed={allowed} />
+      <Tour
+        key={page + (data.detail || '')}
+        user={user.id}
+        page={data.detail ? page + '/detail' : page}
+      />
       <main
         className={
           'main workspace ' + (page === 'accounts/activity' ? 'activity' : page)

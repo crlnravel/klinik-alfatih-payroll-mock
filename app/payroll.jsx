@@ -7,6 +7,8 @@ import {
   Input,
   List,
   Search,
+  FilterMenu,
+  Empty,
   Copy,
   Amounts,
   amountsOf,
@@ -20,13 +22,21 @@ const delivery = {
   FAILED: 'Gagal',
   SENT: 'Terkirim',
 }
+const deliveryDots = {
+  READY: '#2f7ed8',
+  QUEUED: '#d99a00',
+  FAILED: '#d93a2b',
+  SENT: '#1f9d47',
+}
 export default function Payroll({ sending, data, editable, canSend }) {
   const { periods, selected, people, components } = data
   const [term, search] = useState(''),
-    [filter, setFilter] = useState(''),
+    [filters, setFilters] = useState([]),
     [expanded, expand] = useState(''),
     [action, setAction] = useState('')
-  const [month, setMonth] = useState(String(((selected?.month || 0) % 12) + 1))
+  const [month, setMonth] = useState(
+    String(selected ? (selected.month % 12) + 1 : new Date().getMonth() + 1),
+  )
   const [year, setYear] = useState(
     String(
       selected
@@ -41,7 +51,7 @@ export default function Payroll({ sending, data, editable, canSend }) {
   if (!sending && editable && draft) choices.new = '+ Buat periode baru'
   const items = people.filter(
     (p) =>
-      (!filter || filter === p.delivery) &&
+      (!filters.length || filters.includes(p.delivery)) &&
       [p.name, p.job].join(' ').toLowerCase().includes(term.toLowerCase()),
   )
   const total = (key) =>
@@ -83,13 +93,18 @@ export default function Payroll({ sending, data, editable, canSend }) {
     <>
       <Head title={title} context={context}>
         {editable && !sending && !draft && (
-          <button className="btn btn-primary" onClick={() => setAction('new')}>
+          <button
+            className="btn btn-primary"
+            data-tour="new-period"
+            onClick={() => setAction('new')}
+          >
             Buat periode baru
           </button>
         )}
         {editable && !sending && draft && (
           <button
             className="btn btn-primary"
+            data-tour="finalize"
             onClick={() => setAction('final')}
           >
             Finalisasi periode
@@ -98,6 +113,7 @@ export default function Payroll({ sending, data, editable, canSend }) {
         {sending && selected && !draft && (
           <button
             className="btn btn-primary"
+            data-tour="send-all"
             disabled={!count('READY')}
             onClick={() => setAction('all')}
           >
@@ -111,7 +127,21 @@ export default function Payroll({ sending, data, editable, canSend }) {
           <a href={'/payroll?period=' + selected.id}>Lihat daftar gaji</a>
         </p>
       ) : !selected ? (
-        <p>Belum ada periode.</p>
+        sending ? (
+          <Empty title="Belum ada slip gaji">
+            <a className="btn btn-sm" href="/payroll">
+              Buka daftar gaji
+            </a>
+          </Empty>
+        ) : (
+          <Empty title="Belum ada periode gaji">
+            {data.staff === 0 && (
+              <a className="btn btn-sm" href="/employees">
+                Tambah karyawan dulu
+              </a>
+            )}
+          </Empty>
+        )
       ) : (
         <>
           <div className={'stats ' + (sending ? '' : 'payroll')}>
@@ -123,21 +153,42 @@ export default function Payroll({ sending, data, editable, canSend }) {
             ))}
           </div>
           <div className="toolbar">
-            <Search value={term} set={search} />
+            <Search
+              value={term}
+              set={search}
+              placeholder="Cari nama atau jabatan"
+            />
             {sending && (
-              <Pick
-                compact
+              <FilterMenu
                 label="Status kirim"
-                value={filter}
-                onChange={setFilter}
-                choices={{ '': 'Semua status', ...delivery }}
+                value={filters}
+                onChange={setFilters}
+                choices={delivery}
+                dots={deliveryDots}
               />
             )}
           </div>
           <List
-            key={term + filter}
+            key={[term, filters].join('|')}
             items={items}
             unit="karyawan"
+            empty={
+              <Empty
+                title={people.length ? 'Tidak ada hasil' : 'Belum ada slip'}
+              >
+                {!!people.length && (
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => {
+                      search('')
+                      setFilters([])
+                    }}
+                  >
+                    Hapus filter
+                  </button>
+                )}
+              </Empty>
+            }
             headers={
               sending
                 ? ['Karyawan', 'Gaji bersih', 'Status kirim', '']
@@ -227,7 +278,11 @@ export default function Payroll({ sending, data, editable, canSend }) {
           submit="Buat periode"
           close={close}
           onSave={async (f) => {
-            const result = await post('period', { month, year, copy: !!f.copy })
+            const result = await post('period', {
+              month,
+              year,
+              copy: !!f.copy,
+            })
             return '/payroll?period=' + result.id
           }}
         >

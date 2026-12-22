@@ -253,7 +253,7 @@ export function Head({ title, children, context }) {
     </div>
   )
 }
-export function List({ items, headers, render, unit, pagination }) {
+export function List({ items, headers, render, unit, pagination, empty }) {
   const [page, setPage] = useState(1)
   const total = pagination?.total ?? items.length
   const pages = Math.ceil(total / 10)
@@ -265,7 +265,7 @@ export function List({ items, headers, render, unit, pagination }) {
     setPage(n)
     ref.current.scrollIntoView({ block: 'start' })
   }
-  if (!items.length) return <p className="empty">Tidak ada data</p>
+  if (!items.length) return empty || <Empty title="Belum ada data" />
   return (
     <>
       <div className="tablewrap" ref={ref}>
@@ -318,14 +318,151 @@ export function List({ items, headers, render, unit, pagination }) {
 }
 export function Search({ value, set, placeholder = 'Cari' }) {
   return (
-    <input
-      type="search"
-      aria-label={placeholder}
-      className="input search"
-      placeholder={placeholder}
-      value={value}
-      onChange={(e) => set(e.target.value)}
-    />
+    <div className="search-box">
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="M16.5 16.5L21 21" />
+      </svg>
+      <input
+        type="search"
+        aria-label={placeholder}
+        className="input search"
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => set(e.target.value)}
+      />
+    </div>
+  )
+}
+export function FilterMenu({ label, choices, value, onChange, dots }) {
+  const [open, setOpen] = useState(false)
+  const [right, setRight] = useState(false)
+  const ref = useRef(null),
+    id = useId()
+  useEffect(() => {
+    if (!open) return
+    const close = (e) => {
+      if (!ref.current.contains(e.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [open])
+  function toggle() {
+    // Open leftwards only when rightwards would overflow and leftwards fits.
+    const box = ref.current.getBoundingClientRect()
+    const width = document.documentElement.clientWidth
+    setRight(box.left + 238 > width - 6 && box.right - 238 > 6)
+    setOpen(!open)
+  }
+  return (
+    <div
+      className="filter-menu"
+      ref={ref}
+      onBlur={(e) => {
+        if (e.relatedTarget && !ref.current.contains(e.relatedTarget))
+          setOpen(false)
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) {
+          e.preventDefault()
+          setOpen(false)
+          ref.current.firstChild.focus()
+        }
+      }}
+    >
+      <button
+        type="button"
+        className="filter-trigger"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={toggle}
+      >
+        {label}
+        {!!value.length && <span className="filter-count">{value.length}</span>}
+        <svg
+          aria-hidden="true"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+      {open && (
+        <div
+          className={'filter-panel' + (right ? ' align-right' : '')}
+          id={id}
+          role="group"
+          aria-label={label}
+        >
+          <div className="filter-options">
+            {Object.entries(choices).map(([key, text]) => (
+              <label key={key}>
+                {dots?.[key] && (
+                  <i aria-hidden="true" style={{ background: dots[key] }} />
+                )}
+                <span>{text}</span>
+                <input
+                  type="checkbox"
+                  checked={value.includes(key)}
+                  onChange={(e) =>
+                    onChange(
+                      e.target.checked
+                        ? [...value, key]
+                        : value.filter((item) => item !== key),
+                    )
+                  }
+                />
+              </label>
+            ))}
+            {!Object.keys(choices).length && <p>Belum ada pilihan</p>}
+          </div>
+          <button
+            type="button"
+            className="filter-clear"
+            aria-disabled={!value.length}
+            onClick={() => onChange([])}
+          >
+            Hapus pilihan
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+export function Empty({ title, children }) {
+  return (
+    <div className="empty-state">
+      <svg
+        aria-hidden="true"
+        width="40"
+        height="40"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1.5 3h5L16 13h5" />
+      </svg>
+      <p>{title}</p>
+      {children}
+    </div>
   )
 }
 export function Amounts({ components, values }) {

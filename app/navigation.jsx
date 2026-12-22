@@ -64,6 +64,17 @@ export default function Header({ allowed, page, user }) {
       </div>
       <Sections allowed={allowed} page={page} drawer personal={personal} />
       <button
+        type="button"
+        className="btn replay-tour"
+        onClick={() => {
+          menu.current.close()
+          document.getElementById('account-popover').hidePopover()
+          window.dispatchEvent(new Event('tour:start'))
+        }}
+      >
+        Lihat tur halaman ini
+      </button>
+      <button
         className="btn signout"
         onClick={async () => {
           await post('logout')

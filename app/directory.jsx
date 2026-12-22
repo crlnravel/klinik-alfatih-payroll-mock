@@ -9,6 +9,8 @@ import {
   Form,
   Input,
   Search,
+  FilterMenu,
+  Empty,
   Copy,
   Amounts,
   amountsOf,
@@ -16,6 +18,13 @@ import {
   statusNames,
   post,
 } from './controls'
+
+const statusDots = {
+  PERMANENT: '#1f9d47',
+  TRAINEE: '#2f7ed8',
+  PART_TIME: '#d99a00',
+  CONTRACT: '#8a5cd6',
+}
 
 function Import({ positions, close }) {
   const [people, set] = useState([]),
@@ -104,8 +113,8 @@ function Import({ positions, close }) {
 export default function Directory({ page, data, tabs }) {
   const [editing, edit] = useState(data.detail ? data.people[0] : null),
     [term, search] = useState(''),
-    [status, filter] = useState(''),
-    [job, setJob] = useState(''),
+    [statuses, setStatuses] = useState([]),
+    [jobs, setJobs] = useState([]),
     [preview, showPreview] = useState(null),
     [chosen, choose] = useState([])
   const positions = Object.fromEntries(
@@ -124,6 +133,7 @@ export default function Directory({ page, data, tabs }) {
           items={data.positions}
           unit="jabatan"
           headers={['Jabatan', 'Jumlah karyawan', '']}
+          empty={<Empty title="Belum ada jabatan" />}
           render={(p) => (
             <tr key={p.id}>
               <td>{p.name}</td>
@@ -152,8 +162,8 @@ export default function Directory({ page, data, tabs }) {
     )
   const people = data.people.filter(
     (p) =>
-      (!job || p.position === job) &&
-      (!status || p.status === status) &&
+      (!jobs.length || jobs.includes(String(p.position))) &&
+      (!statuses.length || statuses.includes(p.status)) &&
       [p.code, p.name, p.job, p.email]
         .join(' ')
         .toLowerCase()
@@ -175,34 +185,55 @@ export default function Directory({ page, data, tabs }) {
               Tambah karyawan
             </button>
           </Head>
-          <div className="toolbar staff-filter">
-            <Search value={term} set={search} />
-            <div className="tabs">
-              {Object.entries({ '': 'Semua', ...statusNames }).map(
-                ([key, label]) => (
-                  <button
-                    key={key}
-                    aria-pressed={status === key}
-                    onClick={() => filter(key)}
-                  >
-                    {label}
-                  </button>
-                ),
-              )}
-            </div>
-            <Pick
-              compact
+          <div className="toolbar">
+            <Search
+              value={term}
+              set={search}
+              placeholder="Cari nama, kode, atau email"
+            />
+            <FilterMenu
+              label="Status"
+              choices={statusNames}
+              dots={statusDots}
+              value={statuses}
+              onChange={setStatuses}
+            />
+            <FilterMenu
               label="Jabatan"
-              choices={{ '': 'Filter', ...positions }}
-              value={job}
-              onChange={setJob}
+              choices={positions}
+              value={jobs}
+              onChange={setJobs}
             />
           </div>
           <List
-            key={term + job + status}
+            key={[term, jobs, statuses].join('|')}
             items={people}
             unit="karyawan"
             headers={['Kode', 'Nama', 'Jabatan', 'Status']}
+            empty={
+              data.people.length ? (
+                <Empty title="Tidak ada hasil">
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => {
+                      search('')
+                      setStatuses([])
+                      setJobs([])
+                    }}
+                  >
+                    Hapus filter
+                  </button>
+                </Empty>
+              ) : (
+                <Empty title="Belum ada karyawan">
+                  {!data.positions.length && (
+                    <a className="btn btn-sm" href="/positions">
+                      Tambah jabatan dulu
+                    </a>
+                  )}
+                </Empty>
+              )
+            }
             render={(p) => (
               <tr
                 key={p.id}
@@ -282,6 +313,7 @@ export default function Directory({ page, data, tabs }) {
                 <button
                   type="button"
                   className="btn"
+                  data-tour="preview"
                   aria-pressed={!!preview}
                   onClick={(e) => {
                     const form = e.currentTarget.form
@@ -364,13 +396,20 @@ export default function Directory({ page, data, tabs }) {
               <fieldset>
                 <legend>Kepegawaian</legend>
                 <div className="grid2">
-                  <Pick
-                    label="Jabatan"
-                    name="position"
-                    choices={positions}
-                    value={editing.position || ''}
-                    onChange={(position) => edit({ ...editing, position })}
-                  />
+                  {data.positions.length ? (
+                    <Pick
+                      label="Jabatan"
+                      name="position"
+                      choices={positions}
+                      value={editing.position || ''}
+                      onChange={(position) => edit({ ...editing, position })}
+                    />
+                  ) : (
+                    <div className="field">
+                      <span>Jabatan</span>
+                      <a href="/positions">Tambah jabatan dulu</a>
+                    </div>
+                  )}
                   <Pick
                     label="Status"
                     name="status"
