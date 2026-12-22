@@ -71,7 +71,12 @@ function Activity({ data }) {
   )
 }
 function Accounts({ user, data }) {
-  const [editing, edit] = useState(null),
+  const chosen = data.choices.find((e) => e.id === data.createFor)
+  const [editing, edit] = useState(
+      chosen
+        ? { employee_id: chosen.id, role: 'VIEWER', is_active: true }
+        : null,
+    ),
     [term, search] = useState(''),
     [role, select] = useState('')
   const people = data.people.filter(
@@ -90,9 +95,6 @@ function Accounts({ user, data }) {
     <>
       {data.detail ? (
         <>
-          <a className="back-link" href="/accounts">
-            ← Semua akun
-          </a>
           <Head title={account.name}>
             {account.id === user.id ? (
               <a className="btn btn-primary" href="/settings">
@@ -154,7 +156,14 @@ function Accounts({ user, data }) {
             unit="akun"
             headers={['Nama', 'Peran', 'Status', '']}
             render={(p) => (
-              <tr key={p.id}>
+              <tr
+                key={p.id}
+                className="person-row"
+                onClick={(e) => {
+                  if (!e.target.closest('a,button,input'))
+                    location.assign('/accounts/' + p.id)
+                }}
+              >
                 <td>
                   <a className="account-name" href={'/accounts/' + p.id}>
                     {p.name}
@@ -180,10 +189,13 @@ function Accounts({ user, data }) {
       {editing && (
         <Form
           title={editing.id ? 'Ubah akun' : 'Tambah akun'}
-          close={() => edit(null)}
+          close={() =>
+            chosen ? location.assign('/employees/' + chosen.id) : edit(null)
+          }
           submit="Simpan"
           onSave={async (f) => {
             await post('accounts', { ...f, id: editing.id, active: !!f.active })
+            if (chosen) return '/employees/' + f.employee_id
           }}
         >
           <Pick
@@ -354,6 +366,13 @@ export default function Dashboard({ user, page, data, allowed }) {
           'main workspace ' + (page === 'accounts/activity' ? 'activity' : page)
         }
       >
+        {data.detail && (
+          <PersonTabs
+            page={page}
+            person={data.people[0]}
+            canManage={allowed.includes('accounts')}
+          />
+        )}
         {!data.detail && (
           <Subnav
             page={page}
@@ -420,6 +439,41 @@ export default function Dashboard({ user, page, data, allowed }) {
           />
         )}
       </main>
+    </>
+  )
+}
+
+function PersonTabs({ page, person, canManage }) {
+  const account = page === 'accounts'
+  const employeeId = account ? person.employee_id : person.id
+  const accountId = account ? person.id : person.account_id
+  return (
+    <>
+      <a className="back-link" href={'/' + page}>
+        ← {account ? 'Semua akun' : 'Daftar karyawan'}
+      </a>
+      {canManage && (
+        <nav className="subnav" aria-label="Detail pengguna">
+          <a
+            href={'/employees/' + employeeId}
+            aria-current={!account ? 'page' : undefined}
+          >
+            Karyawan
+          </a>
+          {accountId ? (
+            <a
+              href={'/accounts/' + accountId}
+              aria-current={account ? 'page' : undefined}
+            >
+              Akun
+            </a>
+          ) : (
+            person.is_active && (
+              <a href={'/accounts?employee=' + employeeId}>Tambah akun</a>
+            )
+          )}
+        </nav>
+      )}
     </>
   )
 }

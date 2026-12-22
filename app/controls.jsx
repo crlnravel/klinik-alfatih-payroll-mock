@@ -112,6 +112,47 @@ export function Pick({
   )
 }
 export function Input({ label, name, initial = '', ...props }) {
+  const [visible, setVisible] = useState(false)
+  const id = useId()
+  if (props.type === 'password')
+    return (
+      <div className="field">
+        <label htmlFor={id}>{label}</label>
+        <div className="secret-input">
+          <input
+            className="input"
+            required
+            name={name}
+            {...props}
+            id={id}
+            type={visible ? 'text' : 'password'}
+          />
+          <button
+            type="button"
+            aria-label={
+              visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+            }
+            aria-pressed={visible}
+            onClick={() => setVisible(!visible)}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.65"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+              {visible && <path d="M3 3l18 18" />}
+            </svg>
+          </button>
+        </div>
+      </div>
+    )
   return (
     <label className="field">
       {label}
@@ -152,6 +193,7 @@ export function Form({
   close,
   onSave,
   disabled = false,
+  hideSubmit = false,
 }) {
   const dialog = useRef(null)
   const [error, setError] = useState(''),
@@ -175,24 +217,26 @@ export function Form({
     }
   }
   const content = (
-    <form onSubmit={save} className="editor">
-      <h2>{title}</h2>
+    <form onSubmit={save} className="editor" aria-busy={busy}>
+      {title && <h2>{title}</h2>}
       {children}
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      <div className="dialog-actions">
-        {close && (
-          <button className="btn" type="button" onClick={close}>
-            Batal
+      {!hideSubmit && (
+        <div className="dialog-actions">
+          {close && (
+            <button className="btn" type="button" onClick={close}>
+              Batal
+            </button>
+          )}
+          <button className="btn btn-primary" disabled={disabled || busy}>
+            {busy ? 'Memproses…' : submit}
           </button>
-        )}
-        <button className="btn btn-primary" disabled={disabled || busy}>
-          {busy ? 'Memproses…' : submit}
-        </button>
-      </div>
+        </div>
+      )}
     </form>
   )
   return close ? (

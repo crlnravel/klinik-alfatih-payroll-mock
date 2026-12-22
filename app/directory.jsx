@@ -1,5 +1,5 @@
 'use client'
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { parse } from 'csv-parse/browser/esm/sync'
 import {
   Head,
@@ -11,6 +11,7 @@ import {
   Copy,
   Amounts,
   amountsOf,
+  money,
   statusNames,
   post,
 } from './controls'
@@ -100,11 +101,11 @@ function Import({ positions, close }) {
   )
 }
 export default function Directory({ page, data }) {
-  const [editing, edit] = useState(null),
+  const [editing, edit] = useState(data.detail ? data.people[0] : null),
     [term, search] = useState(''),
     [status, filter] = useState(''),
     [job, setJob] = useState(''),
-    [expanded, expand] = useState(''),
+    [preview, showPreview] = useState(null),
     [chosen, choose] = useState([])
   const positions = Object.fromEntries(
     data.positions.map((p) => [p.id, p.name]),
@@ -160,153 +161,111 @@ export default function Directory({ page, data }) {
   const selected = people.filter((p) => chosen.includes(p.id))
   return (
     <>
-      <Head title="Karyawan">
-        <button className="btn import-open" onClick={() => edit('import')}>
-          Impor CSV
-        </button>
-        <button
-          className="btn btn-primary"
-          onClick={() => edit({ status: 'PERMANENT', is_active: true })}
-        >
-          Tambah karyawan
-        </button>
-      </Head>
-      <div className="toolbar staff-filter">
-        <Search value={term} set={search} />
-        <div className="tabs">
-          {Object.entries({ '': 'Semua', ...statusNames }).map(
-            ([key, label]) => (
-              <button
-                key={key}
-                aria-pressed={status === key}
-                onClick={() => filter(key)}
-              >
-                {label}
-              </button>
-            ),
-          )}
-        </div>
-        <Pick
-          compact
-          label="Jabatan"
-          choices={{ '': 'Filter', ...positions }}
-          value={job}
-          onChange={setJob}
-        />
-      </div>
-      <List
-        key={term + job + status}
-        items={people}
-        unit="karyawan"
-        headers={['Kode', 'Nama', 'Jabatan', 'Status', '']}
-        render={(p) => (
-          <Fragment key={p.id}>
-            <tr
-              className="record"
-              data-status={p.is_active ? statusNames[p.status] : ''}
-              onClick={() => expand(expanded === p.id ? '' : p.id)}
+      {!data.detail && (
+        <>
+          <Head title="Karyawan">
+            <button className="btn import-open" onClick={() => edit('import')}>
+              Impor CSV
+            </button>
+            <button
+              className="btn btn-primary"
+              onClick={() => edit({ status: 'PERMANENT', is_active: true })}
             >
-              <td className="code">
-                <input
-                  type="checkbox"
-                  aria-label={'Pilih ' + p.name}
-                  checked={chosen.includes(p.id)}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) =>
-                    choose(
-                      e.target.checked
-                        ? [...chosen, p.id]
-                        : chosen.filter((id) => id !== p.id),
-                    )
-                  }
-                />
-                <span>{p.code}</span>
-              </td>
-              <td>{p.name}</td>
-              <td>{p.job}</td>
-              <td>
-                <span
-                  className={
-                    'badge ' + (p.status === 'TRAINEE' ? 'b-info' : '')
-                  }
-                >
-                  {p.is_active ? statusNames[p.status] : 'Nonaktif'}
-                </span>
-              </td>
-              <td>
-                <button
-                  className="reveal"
-                  aria-expanded={expanded === p.id}
-                  aria-label={'Rincian ' + p.name}
-                />
-              </td>
-            </tr>
-            {expanded === p.id && (
-              <tr>
-                <td colSpan={5}>
-                  <div className="detail">
-                    <dl>
-                      <div>
-                        <dt>Kode</dt>
-                        <dd>{p.code}</dd>
-                      </div>
-                      {p.account_id !== undefined && (
-                        <div>
-                          <dt>Akun</dt>
-                          <dd>
-                            {p.account_id ? (
-                              <a href={'/accounts/' + p.account_id}>
-                                Detail akun
-                              </a>
-                            ) : (
-                              'Belum ada akun'
-                            )}
-                          </dd>
-                        </div>
-                      )}
-                      <div>
-                        <dt>Rekening</dt>
-                        <dd>
-                          {p.bank}{' '}
-                          {p.number && (
-                            <>
-                              ••••{p.number.slice(-4)} <Copy value={p.number} />
-                            </>
-                          )}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>Email</dt>
-                        <dd>{p.email}</dd>
-                      </div>
-                    </dl>
-                    <button className="btn btn-sm" onClick={() => edit(p)}>
-                      Ubah
-                    </button>
-                  </div>
+              Tambah karyawan
+            </button>
+          </Head>
+          <div className="toolbar staff-filter">
+            <Search value={term} set={search} />
+            <div className="tabs">
+              {Object.entries({ '': 'Semua', ...statusNames }).map(
+                ([key, label]) => (
+                  <button
+                    key={key}
+                    aria-pressed={status === key}
+                    onClick={() => filter(key)}
+                  >
+                    {label}
+                  </button>
+                ),
+              )}
+            </div>
+            <Pick
+              compact
+              label="Jabatan"
+              choices={{ '': 'Filter', ...positions }}
+              value={job}
+              onChange={setJob}
+            />
+          </div>
+          <List
+            key={term + job + status}
+            items={people}
+            unit="karyawan"
+            headers={['Kode', 'Nama', 'Jabatan', 'Status']}
+            render={(p) => (
+              <tr
+                key={p.id}
+                className="record"
+                data-status={p.is_active ? statusNames[p.status] : ''}
+                onClick={(e) => {
+                  if (!e.target.closest('input,a'))
+                    location.assign('/employees/' + p.id)
+                }}
+              >
+                <td className="code">
+                  <input
+                    type="checkbox"
+                    aria-label={'Pilih ' + p.name}
+                    checked={chosen.includes(p.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) =>
+                      choose(
+                        e.target.checked
+                          ? [...chosen, p.id]
+                          : chosen.filter((id) => id !== p.id),
+                      )
+                    }
+                  />
+                  <span>{p.code}</span>
+                </td>
+                <td>
+                  <a className="account-name" href={'/employees/' + p.id}>
+                    {p.name}
+                  </a>
+                </td>
+                <td>{p.job}</td>
+                <td>
+                  <span
+                    className={
+                      'badge ' + (p.status === 'TRAINEE' ? 'b-info' : '')
+                    }
+                  >
+                    {p.is_active ? statusNames[p.status] : 'Nonaktif'}
+                  </span>
                 </td>
               </tr>
             )}
-          </Fragment>
-        )}
-      />
-      {!!selected.length && (
-        <div className="bulk">
-          <button onClick={() => choose([])}>×</button>
-          <span>{selected.length} dipilih</span>
-          <Copy
-            label="Salin email"
-            value={selected.map((p) => p.email).join(', ')}
           />
-        </div>
+          {!!selected.length && (
+            <div className="bulk">
+              <button onClick={() => choose([])}>×</button>
+              <span>{selected.length} dipilih</span>
+              <Copy
+                label="Salin email"
+                value={selected.map((p) => p.email).join(', ')}
+              />
+            </div>
+          )}
+        </>
       )}
       {editing === 'import' ? (
         <Import positions={positions} close={close} />
       ) : (
         editing && (
           <Form
-            title={editing.id ? 'Ubah karyawan' : 'Tambah karyawan'}
-            close={close}
+            title={data.detail ? null : 'Tambah karyawan'}
+            close={data.detail ? undefined : close}
+            hideSubmit={!!data.detail}
             submit="Simpan"
             onSave={async (f) => {
               await post('employee', {
@@ -317,73 +276,138 @@ export default function Directory({ page, data }) {
               })
             }}
           >
-            <div className="grid2">
-              <Input name="code" label="Kode" initial={editing.code} />
-              <Input name="name" label="Nama" initial={editing.name} />
-              <Pick
-                label="Jabatan"
-                name="position"
-                choices={positions}
-                value={editing.position || ''}
-                onChange={(position) => edit({ ...editing, position })}
-              />
-              <Pick
-                label="Status"
-                name="status"
-                choices={statusNames}
-                value={editing.status}
-                onChange={(status) => edit({ ...editing, status })}
-              />
-              <Input
-                name="email"
-                type="email"
-                label="Email"
-                initial={editing.email}
-              />
-              <Input
-                name="phone"
-                label="No. HP"
-                initial={editing.phone}
-                required={false}
-              />
-              <Input
-                name="joined"
-                type="date"
-                label="Tanggal masuk"
-                initial={editing.joined}
-                required={false}
-              />
-              <Input name="bank" label="Bank" initial={editing.bank} />
-              <div className="field">
-                <label htmlFor="account-number">Nomor rekening</label>
-                <div className="number-input">
-                  <input
-                    id="account-number"
-                    className="input"
-                    name="number"
-                    required
-                    inputMode="numeric"
-                    pattern="[0-9]+"
-                    value={editing.number || ''}
-                    onChange={(e) =>
-                      edit({ ...editing, number: e.target.value })
-                    }
-                  />
-                  {editing.number && <Copy value={editing.number} />}
+            {data.detail && (
+              <Head title={data.people[0].name}>
+                <button
+                  type="button"
+                  className="btn"
+                  aria-pressed={!!preview}
+                  onClick={(e) => {
+                    const form = e.currentTarget.form
+                    if (preview) showPreview(null)
+                    else if (form.reportValidity())
+                      showPreview(Object.fromEntries(new FormData(form)))
+                  }}
+                >
+                  {preview ? 'Kembali ke formulir' : 'Pratinjau'}
+                </button>
+                <button className="btn btn-primary" type="submit">
+                  Simpan
+                </button>
+              </Head>
+            )}
+            {preview && (
+              <dl className="account-info">
+                {Object.entries({
+                  Kode: preview.code,
+                  Nama: preview.name,
+                  Jabatan: positions[preview.position],
+                  Status: statusNames[preview.status],
+                  Email: preview.email,
+                  'No. HP': preview.phone,
+                  'Tanggal masuk': preview.joined,
+                  Bank: preview.bank,
+                  'Nomor rekening': preview.number,
+                  'Atas nama': preview.holder,
+                  'Karyawan aktif': preview.active ? 'Ya' : 'Tidak',
+                  ...Object.fromEntries(
+                    data.components.map((c) => [
+                      c.name,
+                      'Rp ' + money(preview['component-' + c.id]),
+                    ]),
+                  ),
+                }).map(([key, value]) => (
+                  <div key={key}>
+                    <dt>{key}</dt>
+                    <dd>
+                      {value || '—'}
+                      {key === 'Nomor rekening' && value && (
+                        <Copy value={value} />
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <div className="employee-fields" hidden={!!preview}>
+              <div className="grid2">
+                <Input name="code" label="Kode" initial={editing.code} />
+                <Input name="name" label="Nama" initial={editing.name} />
+                <Pick
+                  label="Jabatan"
+                  name="position"
+                  choices={positions}
+                  value={editing.position || ''}
+                  onChange={(position) => edit({ ...editing, position })}
+                />
+                <Pick
+                  label="Status"
+                  name="status"
+                  choices={statusNames}
+                  value={editing.status}
+                  onChange={(status) => edit({ ...editing, status })}
+                />
+                <Input
+                  name="email"
+                  type="email"
+                  label="Email"
+                  initial={editing.email}
+                />
+                <Input
+                  name="phone"
+                  label="No. HP"
+                  initial={editing.phone}
+                  required={false}
+                />
+                <Input
+                  name="joined"
+                  type="date"
+                  label="Tanggal masuk"
+                  initial={editing.joined}
+                  required={false}
+                />
+                <Input
+                  name="bank"
+                  required={!editing.id || !!data.people[0]?.bank}
+                  label="Bank"
+                  initial={editing.bank}
+                />
+                <div className="field">
+                  <label htmlFor="account-number">Nomor rekening</label>
+                  <div className="number-input">
+                    <input
+                      id="account-number"
+                      className="input"
+                      name="number"
+                      required={!editing.id || !!data.people[0]?.number}
+                      inputMode="numeric"
+                      pattern="[0-9]+"
+                      value={editing.number || ''}
+                      onChange={(e) =>
+                        edit({ ...editing, number: e.target.value })
+                      }
+                    />
+                    {editing.number && <Copy value={editing.number} />}
+                  </div>
                 </div>
+                <Input
+                  name="holder"
+                  required={!editing.id || !!data.people[0]?.holder}
+                  label="Atas nama"
+                  initial={editing.holder}
+                />
               </div>
-              <Input name="holder" label="Atas nama" initial={editing.holder} />
+              <label>
+                <input
+                  type="checkbox"
+                  name="active"
+                  defaultChecked={editing.is_active}
+                />{' '}
+                Karyawan aktif
+              </label>
+              <h2>Komponen gaji bulanan</h2>
+              <Amounts components={data.components} values={editing.amounts} />
             </div>
-            <label>
-              <input
-                type="checkbox"
-                name="active"
-                defaultChecked={editing.is_active}
-              />{' '}
-              Karyawan aktif
-            </label>
-            <h2>Komponen gaji bulanan</h2>
-            <Amounts components={data.components} values={editing.amounts} />
           </Form>
         )
       )}

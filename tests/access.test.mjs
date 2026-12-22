@@ -130,6 +130,32 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
   const view = await login(viewer.email),
     manage = await login(admin.email)
   await t.test(
+    'employee details link to the authorized account only',
+    async () => {
+      const detail = await (await get('/employees/1', owner)).text()
+      assert.match(detail, new RegExp('/accounts/' + viewer.id))
+      assert.match(detail, /Pratinjau/)
+      assert.doesNotMatch(detail, /KAF-002|ayu.lestari@/)
+      assert.match(
+        await (await get('/accounts/' + viewer.id, owner)).text(),
+        /employees\/1/,
+      )
+      assert.match(
+        await (await get('/employees/4', owner)).text(),
+        /Tambah akun/,
+      )
+      assert.doesNotMatch(
+        await (await get('/employees/1', manage)).text(),
+        /account_id|Tambah akun|accounts\//,
+      )
+      assert.match(
+        await (await get('/employees/1', view)).text(),
+        /Akses ditolak/,
+      )
+      assert.equal((await get('/employees/999999', owner)).status, 404)
+    },
+  )
+  await t.test(
     'account activity is separate and restricted to owners',
     async () => {
       assert.equal((await get('/accounts/activity')).status, 307)

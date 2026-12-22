@@ -18,9 +18,9 @@ export default async function Page({ params, searchParams }) {
   if (path.join('/') === 'profile') redirect('/settings')
   const detail =
     path.length === 2 &&
-    path[0] === 'accounts' &&
+    ['accounts', 'employees'].includes(path[0]) &&
     /^[1-9][0-9]{0,17}$/.test(path[1])
-  const page = detail ? 'accounts' : path.join('/')
+  const page = detail ? path[0] : path.join('/')
   if (!Object.hasOwn(pages, page)) notFound()
   if (!can(user, pages[page]))
     return (
