@@ -2434,11 +2434,7 @@ body:has(#site-menu[open]) {
   padding: 14px 12px;
   font-weight: 600;
 }
-.permissions small {
-  display: block;
-  color: var(--quiet);
-  font-weight: 400;
-}
+
 .permission {
   display: inline-grid;
   place-items: center;
@@ -2461,11 +2457,7 @@ body:has(#site-menu[open]) {
   align-items: center;
   gap: 10px;
 }
-.role-note {
-  font-size: 14px;
-  color: var(--quiet);
-  margin: 0;
-}
+
 .role-save {
   position: sticky;
   bottom: 12px;
@@ -2479,33 +2471,230 @@ body:has(#site-menu[open]) {
 .role-save span {
   margin-right: auto;
 }
-.role-mobile {
-  display: none;
+
+.role-scroll {
+  border-radius: var(--radius-control);
+  scrollbar-color: #b0b6bc #f3f5f6;
+  scrollbar-width: thin;
+  min-width: 0;
+  scroll-padding-left: var(--axis);
+  --axis: clamp(288px, 30vw, 352px);
+}
+.permissions th:first-child {
+  min-width: var(--axis);
+  width: var(--axis);
+  max-width: var(--axis);
+  z-index: 1;
+  box-shadow:
+    1px 0 var(--line),
+    5px 0 9px -7px #0003;
+}
+.permissions :is(th, td):not(:first-child) {
+  min-width: 174px;
+}
+.permissions tbody th:first-child {
+  font-size: 15px;
+  line-height: 1.4;
+  padding: 14px 16px;
+}
+.permissions tbody tr:hover :is(th, td) {
+  background: #f8f9fa;
+}
+.role-axis,
+.role-axis span,
+.role-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.role-axis {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.role-axis button,
+.role-name button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border: none;
+  background: transparent;
+  color: var(--quiet);
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font: 500 22px/1 var(--display);
+}
+.role-axis button {
+  background: white;
+  border: 1px solid var(--line);
+}
+.role-axis button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.role-name .role-help {
+  width: 20px;
+  height: 20px;
+  font-size: 13px;
+  border: 1px solid #9ba1a6;
+  border-radius: 50%;
+  margin-left: 4px;
+}
+.role-name button:hover,
+.role-axis button:enabled:hover {
+  background: #e3e6e9;
+  color: var(--ink);
+}
+.role-name .remove-role:hover {
+  background: #fce5df;
+  color: #a12c19;
+}
+#help-rights {
+  margin: 0;
+  inset: auto;
+  position: fixed;
+  background: #191b1d;
+  color: white;
+  border: 0;
+  border-radius: 12px;
+  width: min(300px, calc(100vw - 20px));
+  padding: 14px 16px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+dialog:has(.change-list, .remove-message) {
+  border-radius: 22px;
+  width: min(520px, 94vw);
+  padding: 26px;
+}
+dialog:has(.change-list, .remove-message) .editor {
+  gap: 20px;
+}
+dialog:has(.change-list, .remove-message) .dialog-actions {
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  gap: 10px;
+}
+dialog:has(.change-list, .remove-message) .dialog-actions .btn {
+  border-radius: var(--radius-control);
+}
+dialog:has(.remove-message) .btn-primary {
+  background: #ae321f;
+  color: white;
+  border: 0;
+}
+.change-list {
+  display: grid;
+  gap: 12px;
+  max-height: 52dvh;
+  overflow: auto;
+}
+.change-list section {
+  display: grid;
+  gap: 14px;
+  background: var(--tint);
+  padding: 18px;
+  border-radius: var(--radius-card);
+  overflow-wrap: anywhere;
+}
+.change-list h3,
+.change-list h4,
+.change-list ul,
+.impact,
+.remove-message {
+  margin: 0;
+  padding: 0;
+}
+.change-list h3 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.change-list h4 {
+  font-size: 14px;
+  color: var(--tone);
+  font-weight: 600;
+}
+.grant {
+  --tone: #20643c;
+  --fill: #dcf5e4;
+}
+.revoke {
+  --tone: #a03922;
+  --fill: #ffe6de;
+}
+.change-list ul {
+  list-style: none;
+}
+.change-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.45;
+  margin-top: 8px;
+}
+.change-list li span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--tone);
+  font-size: 17px;
+  font-weight: 500;
+}
+.impact {
+  font-size: 14px;
+  color: var(--quiet);
 }
 @media (max-width: 760px) {
-  .role-mobile {
-    display: block;
+  .role-scroll {
+    --axis: clamp(132px, 44vw, 225px);
   }
-  .permissions :is(td, th):not(:first-child):not(.chosen) {
-    display: none;
+  .permissions :is(th, td):not(:first-child) {
+    min-width: 132px;
+    padding: 6px;
   }
-  .role-scroll .permissions {
-    min-width: 0;
-    table-layout: fixed;
-  }
-  .permissions :is(th, td),
-  .permissions th:first-child {
-    min-width: 0;
-    padding-inline: 6px;
+  .permissions tbody th:first-child,
+  .permissions thead th:first-child {
     font-size: 14px;
+    padding: 10px;
   }
-  .permissions th:first-child {
-    width: 63%;
+  .permissions thead th {
+    font-size: 14px;
   }
   .workspace:has(.permissions) .head {
     flex-wrap: wrap;
   }
   .workspace:has(.permissions) .head .actions {
     margin-left: auto;
+  }
+  dialog:has(.change-list, .remove-message) {
+    padding: 18px;
+  }
+  .role-save {
+    gap: 6px;
+  }
+  .role-save span {
+    width: 100%;
+    font-size: 14px;
+  }
+}
+.role-save {
+  z-index: 3;
+}
+dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
+  margin-left: 0;
+}
+@media (max-width: 360px) {
+  .workspace:has(.permissions) .subnav {
+    font-size: 13px;
+    gap: 10px;
   }
 }

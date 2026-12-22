@@ -6,4 +6,4 @@ GRANT SELECT,INSERT ON audit_logs TO clinic_app;
 GRANT SELECT,UPDATE ON app_settings TO clinic_app;
 GRANT SELECT ON salary_components TO clinic_app;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO clinic_app;
-GRANT SELECT,INSERT,UPDATE ON access_roles TO clinic_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON access_roles TO clinic_app;

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Head, Form, Input, Pick, post } from './controls'
+import { useState, useRef, useEffect } from 'react'
+import { Head, Form, Input, post } from './controls'
 import { rights, requiresPayroll } from '../lib/permissions.mjs'
 
 function toggle(current, key) {
@@ -39,7 +39,26 @@ export default function Roles({ roles }) {
   const [draft, setDraft] = useState({})
   const [dialog, show] = useState('')
   const [fresh, setFresh] = useState([])
-  const [mobile, select] = useState('ADMIN')
+  const scroll = useRef(null)
+  const [edges, setEdges] = useState([false, false])
+  function updateScroll() {
+    const el = scroll.current
+    setEdges([
+      el.scrollLeft > 1,
+      el.scrollWidth - el.clientWidth - el.scrollLeft > 1,
+    ])
+  }
+  useEffect(() => {
+    const observer = new ResizeObserver(updateScroll)
+    observer.observe(scroll.current)
+    observer.observe(scroll.current.firstElementChild)
+    return () => observer.disconnect()
+  }, [])
+  function shift(direction) {
+    scroll.current.scrollBy({
+      left: direction * scroll.current.querySelector('td').offsetWidth,
+    })
+  }
   const changes = roles.filter(
     (r) =>
       draft[r.code] &&
@@ -48,7 +67,7 @@ export default function Roles({ roles }) {
       ),
   )
   const total = changes.reduce((sum, r) => sum + r.members, 0)
-  const options = Object.fromEntries(roles.map((r) => [r.code, r.name]))
+
   const save = async ({ name }) => {
     await post('roles', {
       changes:
@@ -75,28 +94,69 @@ export default function Roles({ roles }) {
           Tambah peran
         </button>
       </Head>
-      <div className="role-mobile">
-        <Pick
-          label="Peran"
-          compact
-          choices={options}
-          value={mobile}
-          onChange={select}
-        />
-      </div>
-      <div className="role-scroll">
+      <div
+        className="role-scroll"
+        tabIndex={0}
+        role="region"
+        aria-label="Hak akses per peran"
+        ref={scroll}
+        onScroll={updateScroll}
+      >
         <table className="permissions">
           <thead>
             <tr>
-              <th scope="col">Hak akses</th>
+              <th scope="col">
+                <div className="role-axis">
+                  Hak akses
+                  {edges.some(Boolean) && (
+                    <span>
+                      {[-1, 1].map((dir, index) => (
+                        <button
+                          key={dir}
+                          aria-label={
+                            index ? 'Peran berikutnya' : 'Peran sebelumnya'
+                          }
+                          disabled={!edges[index]}
+                          onClick={() => shift(dir)}
+                        >
+                          {index ? '›' : '‹'}
+                        </button>
+                      ))}
+                    </span>
+                  )}
+                </div>
+              </th>
               {roles.map((r) => (
-                <th
-                  key={r.code}
-                  scope="col"
-                  className={r.code === mobile ? 'chosen' : ''}
-                >
-                  {r.name}
-                  <small>{r.members} akun aktif</small>
+                <th key={r.code} scope="col">
+                  <div className="role-name">
+                    <span>{r.name}</span>
+                    {r.code === 'SUPER_ADMIN' ? (
+                      <Help />
+                    ) : (
+                      !r.assigned && (
+                        <button
+                          className="remove-role"
+                          disabled={!!changes.length}
+                          aria-label={'Hapus peran ' + r.name}
+                          title="Hapus peran"
+                          onClick={() => show(r)}
+                        >
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            fill="none"
+                            strokeWidth="1.7"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+                          </svg>
+                        </button>
+                      )
+                    )}
+                  </div>
                 </th>
               ))}
             </tr>
@@ -106,10 +166,7 @@ export default function Roles({ roles }) {
               <tr key={item}>
                 <th scope="row">{label}</th>
                 {roles.map((r) => (
-                  <td
-                    key={r.code}
-                    className={r.code === mobile ? 'chosen' : ''}
-                  >
+                  <td key={r.code}>
                     <Permission
                       {...r}
                       item={item}
@@ -125,10 +182,6 @@ export default function Roles({ roles }) {
           </tbody>
         </table>
       </div>
-      <p className="role-note">
-        Hak akses Super Admin dilindungi. Penggajian, slip, dan pengaturan slip
-        memerlukan izin lihat gaji.
-      </p>
       {!!changes.length && (
         <div className="role-save">
           <span>{changes.length} peran diubah</span>
@@ -140,64 +193,130 @@ export default function Roles({ roles }) {
           </button>
         </div>
       )}
-      {dialog && (
+      {typeof dialog === 'object' ? (
         <Form
-          title={dialog === 'new' ? 'Tambah peran' : 'Tinjau perubahan'}
+          title="Hapus peran?"
           close={() => show('')}
-          submit={dialog === 'new' ? 'Buat peran' : 'Simpan perubahan'}
-          onSave={save}
+          submit="Hapus peran"
+          onSave={() =>
+            post('roles', {
+              remove: { code: dialog.code, revision: dialog.revision },
+            }).then(() => undefined)
+          }
         >
-          {dialog === 'new' ? (
-            <>
-              <Input
-                name="name"
-                label="Nama peran"
-                minLength={2}
-                maxLength={48}
-              />
-              <div>
-                {Object.entries(rights).map(([item, label]) => (
-                  <div className="new-right" key={item}>
-                    <Permission
-                      name="Peran baru"
-                      item={item}
-                      selected={fresh}
-                      change={setFresh}
-                    />
-                    {label}
-                  </div>
-                ))}
-              </div>
-              <small>Semua peran dapat mengelola profil sendiri.</small>
-            </>
-          ) : (
-            <>
-              {changes.map((r) => (
-                <section key={r.code}>
-                  <strong>
-                    {r.name} · {r.members} akun aktif
-                  </strong>
-                  {Object.keys(rights)
-                    .filter(
-                      (k) =>
-                        draft[r.code].includes(k) !== r.permissions.includes(k),
-                    )
-                    .map((k) => (
-                      <p key={k}>
-                        {draft[r.code].includes(k) ? 'Tambahkan' : 'Cabut'} ·{' '}
-                        {rights[k]}
-                      </p>
-                    ))}
-                </section>
-              ))}
-              <p>
-                {total} akun aktif terdampak. Pengguna yang sedang masuk harus
-                masuk kembali.
-              </p>
-            </>
-          )}
+          <p className="remove-message">
+            Peran <strong>{dialog.name}</strong> akan dihapus permanen. Tindakan
+            ini tidak dapat dibatalkan.
+          </p>
         </Form>
+      ) : (
+        dialog && (
+          <Form
+            title={dialog === 'new' ? 'Tambah peran' : 'Tinjau perubahan'}
+            close={() => show('')}
+            submit={dialog === 'new' ? 'Buat peran' : 'Simpan perubahan'}
+            onSave={save}
+          >
+            {dialog === 'new' ? (
+              <>
+                <Input
+                  name="name"
+                  label="Nama peran"
+                  minLength={2}
+                  maxLength={48}
+                />
+                <div>
+                  {Object.entries(rights).map(([item, label]) => (
+                    <div className="new-right" key={item}>
+                      <Permission
+                        name="Peran baru"
+                        item={item}
+                        selected={fresh}
+                        change={setFresh}
+                      />
+                      {label}
+                    </div>
+                  ))}
+                </div>
+                <small>Semua peran dapat mengelola profil sendiri.</small>
+              </>
+            ) : (
+              <>
+                <div className="change-list">
+                  {changes.map((r) => (
+                    <section key={r.code}>
+                      <h3>{r.name}</h3>
+                      {[true, false].map((add) => {
+                        const keys = Object.keys(rights).filter(
+                          (k) =>
+                            draft[r.code].includes(k) === add &&
+                            r.permissions.includes(k) !== add,
+                        )
+                        return keys.length ? (
+                          <div
+                            className={add ? 'grant' : 'revoke'}
+                            key={String(add)}
+                          >
+                            <h4>{add ? 'Ditambahkan' : 'Dicabut'}</h4>
+                            <ul>
+                              {keys.map((k) => (
+                                <li key={k}>
+                                  <span aria-hidden="true">
+                                    {add ? '+' : '−'}
+                                  </span>
+                                  {rights[k]}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null
+                      })}
+                    </section>
+                  ))}
+                </div>
+                {total > 0 && (
+                  <p className="impact">
+                    Pengguna yang terdampak harus masuk kembali setelah
+                    perubahan disimpan.
+                  </p>
+                )}
+              </>
+            )}
+          </Form>
+        )
       )}
+    </>
+  )
+}
+
+function Help() {
+  const ref = useRef(null)
+  function open(e) {
+    const tip = ref.current
+    const rect = e.currentTarget.getBoundingClientRect()
+    tip.style.left =
+      Math.max(10, Math.min(innerWidth - 310, rect.left - 140)) + 'px'
+    tip.style.top = Math.min(innerHeight - 130, rect.bottom + 8) + 'px'
+    if (!tip.matches(':popover-open')) tip.showPopover()
+  }
+  return (
+    <>
+      <button
+        className="role-help"
+        aria-label="Tentang hak akses"
+        aria-describedby="help-rights"
+        onMouseEnter={open}
+        onMouseLeave={() => ref.current.hidePopover()}
+        onFocus={open}
+        onBlur={() => ref.current.hidePopover()}
+        onClick={open}
+      >
+        ?
+      </button>
+      <div ref={ref} popover="auto" role="tooltip" id="help-rights">
+        Hak akses Super Admin dilindungi. Penggajian, slip, dan pengaturan slip
+        memerlukan izin lihat gaji.
+      </div>
     </>
   )
 }

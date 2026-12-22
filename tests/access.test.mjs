@@ -205,6 +205,39 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
     },
   )
   await t.test(
+    'deletion requires an unused role, current revision and owner access',
+    async () => {
+      const remove = (code, revision = 1, cookie = owner) =>
+        send('roles', { remove: { code, revision } }, cookie)
+      assert.equal((await remove('SUPER_ADMIN')).status, 400)
+      assert.equal((await remove('ADMIN')).status, 409)
+      await sql.query(
+        "UPDATE users SET is_active=false WHERE email='operator@example.com'",
+      )
+      const operator = (
+        await sql.query("SELECT code FROM access_roles WHERE name='Operator'")
+      ).rows[0]
+      assert.equal((await remove(operator.code, 2)).status, 409)
+      await sql.query(
+        "INSERT INTO access_roles VALUES ('UNUSED','Unused','{}',1)",
+      )
+      assert.equal((await remove('UNUSED', 1, manage)).status, 403)
+      assert.equal((await remove('UNUSED', 2)).status, 409)
+      assert.equal((await remove('UNUSED')).status, 200)
+      assert.equal(
+        (await sql.query("SELECT * FROM access_roles WHERE code='UNUSED'"))
+          .rowCount,
+        0,
+      )
+      assert.match(
+        await (
+          await get('/accounts/activity?action=ROLE_DELETE', owner)
+        ).text(),
+        /Unused/,
+      )
+    },
+  )
+  await t.test(
     'employee details link to the authorized account only',
     async () => {
       const detail = await (await get('/employees/1', owner)).text()

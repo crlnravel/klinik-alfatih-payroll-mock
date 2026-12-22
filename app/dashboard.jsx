@@ -12,6 +12,7 @@ import Header, { Sections, Subnav } from './navigation'
 const eventLabels = {
   LOGIN: 'Masuk',
   ROLE_CREATE: 'Peran dibuat',
+  ROLE_DELETE: 'Peran dihapus',
   ROLE_UPDATE: 'Hak akses diubah',
   LOGOUT: 'Keluar',
   CREATE: 'Akun dibuat',
@@ -71,7 +72,11 @@ function Accounts({ user, data, tabs }) {
   const chosen = data.choices.find((e) => e.id === data.createFor)
   const [editing, edit] = useState(
       chosen
-        ? { employee_id: chosen.id, role: 'VIEWER', is_active: true }
+        ? {
+            employee_id: chosen.id,
+            role: roleNames.VIEWER ? 'VIEWER' : '',
+            is_active: true,
+          }
         : null,
     ),
     [term, search] = useState(''),
@@ -133,7 +138,11 @@ function Accounts({ user, data, tabs }) {
               className="btn btn-primary"
               disabled={!data.choices.length}
               onClick={() =>
-                edit({ role: 'VIEWER', is_active: true, employee_id: '' })
+                edit({
+                  role: roleNames.VIEWER ? 'VIEWER' : '',
+                  is_active: true,
+                  employee_id: '',
+                })
               }
             >
               Tambah akun
@@ -231,12 +240,14 @@ function Accounts({ user, data, tabs }) {
             onChange={(role) => edit({ ...editing, role })}
           />
           <small>
-            {editing.role === 'SUPER_ADMIN'
-              ? 'Semua akses, termasuk pengelolaan pengguna dan peran.'
-              : data.roles
-                  .find((r) => r.code === editing.role)
-                  ?.permissions.map((key) => rights[key])
-                  .join(' · ') || 'Hanya profil pribadi'}
+            {!editing.role
+              ? 'Pilih peran untuk akun ini.'
+              : editing.role === 'SUPER_ADMIN'
+                ? 'Semua akses, termasuk pengelolaan pengguna dan peran.'
+                : data.roles
+                    .find((r) => r.code === editing.role)
+                    ?.permissions.map((key) => rights[key])
+                    .join(' · ') || 'Hanya profil pribadi'}
           </small>
           <Input
             name="password"
