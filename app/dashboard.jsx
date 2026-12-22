@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import {
   Head,
   Pick,
@@ -68,13 +69,26 @@ function Activity({ data }) {
         unit="aktivitas"
         headers={['Waktu (WIB)', 'Aktivitas', 'Oleh']}
         empty={
-          <Empty
-            title={
-              data.q || data.actions.length
-                ? 'Tidak ada hasil'
-                : 'Belum ada aktivitas'
-            }
-          />
+          data.q || data.actions.length ? (
+            <Empty title="Tidak ada hasil">
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  search('')
+                  setActions([])
+                  filter(1, [], '')
+                }}
+              >
+                Hapus filter
+              </button>
+            </Empty>
+          ) : (
+            <Empty title="Belum ada aktivitas">
+              <Link className="btn btn-primary" href="/accounts">
+                Lihat akun
+              </Link>
+            </Empty>
+          )
         }
         render={(e) => (
           <tr key={e.id}>
@@ -91,6 +105,8 @@ function Activity({ data }) {
   )
 }
 function Accounts({ user, data, tabs }) {
+  const router = useRouter()
+  const [taken, setTaken] = useState(false)
   const roleNames = Object.fromEntries(data.roles.map((r) => [r.code, r.name]))
   const chosen = data.choices.find((e) => e.id === data.createFor)
   const [editing, edit] = useState(
@@ -122,9 +138,9 @@ function Accounts({ user, data, tabs }) {
         <>
           <Head title={account.name}>
             {account.id === user.id ? (
-              <a className="btn btn-primary" href="/settings">
+              <Link className="btn btn-primary" href="/settings">
                 Pengaturan profil
-              </a>
+              </Link>
             ) : (
               <button className="btn btn-primary" onClick={() => edit(account)}>
                 Ubah akun
@@ -159,19 +175,19 @@ function Accounts({ user, data, tabs }) {
           <Head title="Daftar akun">
             <button
               className="btn btn-primary"
-              disabled={!data.choices.length}
               onClick={() =>
-                edit({
-                  role: roleNames.VIEWER ? 'VIEWER' : '',
-                  is_active: true,
-                  employee_id: '',
-                })
+                data.choices.length
+                  ? edit({
+                      role: roleNames.VIEWER ? 'VIEWER' : '',
+                      is_active: true,
+                      employee_id: '',
+                    })
+                  : setTaken(true)
               }
             >
               Tambah akun
             </button>
           </Head>
-          {!data.choices.length && <p>Tidak ada karyawan aktif tanpa akun.</p>}
           <div className="toolbar">
             <Search
               value={term}
@@ -189,7 +205,19 @@ function Accounts({ user, data, tabs }) {
             items={people}
             key={[term, roles].join('|')}
             unit="akun"
-            empty={<Empty title="Tidak ada hasil" />}
+            empty={
+              <Empty title="Tidak ada hasil">
+                <button
+                  className="btn btn-primary"
+                  onClick={() => {
+                    search('')
+                    setRoles([])
+                  }}
+                >
+                  Hapus filter
+                </button>
+              </Empty>
+            }
             headers={['Nama', 'Peran', 'Status', '']}
             render={(p) => (
               <tr
@@ -197,13 +225,13 @@ function Accounts({ user, data, tabs }) {
                 className="person-row"
                 onClick={(e) => {
                   if (!e.target.closest('a,button,input'))
-                    location.assign('/accounts/' + p.id)
+                    router.push('/accounts/' + p.id)
                 }}
               >
                 <td>
-                  <a className="account-name" href={'/accounts/' + p.id}>
+                  <Link className="account-name" href={'/accounts/' + p.id}>
                     {p.name}
-                  </a>
+                  </Link>
                   <small>{p.email}</small>
                 </td>
                 <td>{roleNames[p.role]}</td>
@@ -213,14 +241,22 @@ function Accounts({ user, data, tabs }) {
                   </span>
                 </td>
                 <td className="num">
-                  <a className="btn btn-sm" href={'/accounts/' + p.id}>
+                  <Link className="btn btn-sm" href={'/accounts/' + p.id}>
                     Detail
-                  </a>
+                  </Link>
                 </td>
               </tr>
             )}
           />
         </>
+      )}
+      {taken && (
+        <Form
+          title="Semua karyawan sudah punya akun"
+          close={() => setTaken(false)}
+          submit="Tambah karyawan"
+          onSave={async () => '/employees'}
+        />
       )}
       {editing && (
         <Form
@@ -404,11 +440,13 @@ export default function Dashboard({ user, page, data, allowed }) {
     <>
       <Header page={page} user={user} allowed={allowed} />
       <Tour
-        key={page + (data.detail || '')}
-        user={user.id}
+        user={user}
+        allowed={allowed}
+        period={data.selected?.id || data.period}
         page={data.detail ? page + '/detail' : page}
       />
       <main
+        key={[page, data.detail, data.selected?.id].join()}
         className={
           'main workspace ' + (page === 'accounts/activity' ? 'activity' : page)
         }
@@ -477,6 +515,7 @@ export default function Dashboard({ user, page, data, allowed }) {
         )}
         {['payroll', 'send'].includes(page) && (
           <Payroll
+            canDirectory={allowed.includes('employees')}
             sending={page === 'send'}
             data={data}
             canSend={allowed.includes('send')}
@@ -498,10 +537,12 @@ function Breadcrumbs({ page, person }) {
     <nav className="crumbs" aria-label="Jejak navigasi">
       <ol>
         <li>
-          <a href="/menu">Menu utama</a>
+          <Link href="/menu">Menu utama</Link>
         </li>
         <li>
-          <a href={'/' + page}>{account ? 'Daftar akun' : 'Daftar karyawan'}</a>
+          <Link href={'/' + page}>
+            {account ? 'Daftar akun' : 'Daftar karyawan'}
+          </Link>
         </li>
         <li aria-current="page">
           {account ? person.employee_code : person.code}
@@ -517,22 +558,22 @@ function PersonTabs({ page, person }) {
   const accountId = account ? person.id : person.account_id
   return (
     <nav className="subnav" aria-label="Detail pengguna">
-      <a
+      <Link
         href={'/employees/' + employeeId}
         aria-current={!account ? 'page' : undefined}
       >
         Karyawan
-      </a>
+      </Link>
       {accountId ? (
-        <a
+        <Link
           href={'/accounts/' + accountId}
           aria-current={account ? 'page' : undefined}
         >
           Akun
-        </a>
+        </Link>
       ) : (
         person.is_active && (
-          <a href={'/accounts?employee=' + employeeId}>Tambah akun</a>
+          <Link href={'/accounts?employee=' + employeeId}>Tambah akun</Link>
         )
       )}
     </nav>

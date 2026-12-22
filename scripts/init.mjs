@@ -18,6 +18,19 @@ try {
         [hash, owner],
       )
     } else {
+      // The first Super Admin needs an employee, and an employee a jabatan.
+      // Migration 003 links the two by email.
+      if (!process.argv.includes('--existing')) {
+        const {
+          rows: [position],
+        } = await db.query(
+          "INSERT INTO positions(name) VALUES ('Administrasi') RETURNING id",
+        )
+        await db.query(
+          "INSERT INTO employees(employee_code,full_name,email,position_id) VALUES ('KAF-001','Admin Klinik',$1,$2)",
+          [owner, position.id],
+        )
+      }
       await db.query(
         "INSERT INTO users(name,email,password_hash,role) VALUES ('Admin Klinik',$1,$2,'SUPER_ADMIN')",
         [owner, hash],

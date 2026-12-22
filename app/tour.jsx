@@ -1,97 +1,254 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { parentPage } from '../lib/navigation.mjs'
 
-// [target, title, text]. A step shows only when its target is on screen,
-// and each page shows at most three.
-const action = '.head .btn-primary'
-const filter = '.toolbar .filter-menu'
-const tab = (path) => `.subnav a[href="/${path}"], .subnav a[href^="/${path}?"]`
+// One tour per section, continuing across its tabs, five steps at most.
+// A step lists [target, title, text] variants; the first one on screen wins.
+const step = (page, show, need) => ({ page, show, need })
+const primary = '.head .btn-primary, .empty-state .btn-primary'
 const tours = {
   employees: [
-    [tab('positions'), 'Mulai dari jabatan', 'Setiap karyawan butuh jabatan.'],
-    [action, 'Tambah karyawan', 'Isi datanya satu per satu.'],
-    ['.head .import-open', 'Impor CSV', 'Untuk banyak karyawan sekaligus.'],
-  ],
-  'employees/detail': [
-    ['.subnav', 'Data dan akun', 'Pindah antara data karyawan dan akunnya.'],
-    ['[data-tour=preview]', 'Pratinjau', 'Cek perubahan sebelum disimpan.'],
-    [action, 'Simpan', 'Perubahan baru berlaku setelah disimpan.'],
-  ],
-  positions: [
-    [action, 'Tambah jabatan', 'Misalnya Perawat, Bidan, atau Kasir.'],
-    [tab('employees'), 'Lanjut ke karyawan', 'Setelah jabatan ada.'],
+    step('employees', [
+      [
+        primary,
+        'Tambah karyawan',
+        'Isi identitas, jabatan, rekening, dan gaji bulanan karyawan baru.',
+      ],
+    ]),
+    step('employees', [
+      [
+        '.head .import-open',
+        'Impor CSV',
+        'Untuk banyak karyawan: unduh templat, isi, lalu unggah sekaligus.',
+      ],
+    ]),
+    step('employees', [
+      [
+        '.toolbar',
+        'Cari dan saring',
+        'Cari lewat nama, kode, atau email. Saring menurut status dan jabatan.',
+      ],
+    ]),
+    step('employees', [
+      [
+        'tbody tr',
+        'Detail karyawan',
+        'Klik satu baris untuk melihat dan mengubah datanya.',
+      ],
+      [
+        '.empty-state',
+        'Daftar karyawan',
+        'Karyawan yang ditambahkan tampil di sini.',
+      ],
+    ]),
+    step('positions', [
+      [
+        primary,
+        'Jabatan',
+        'Tambah jabatan di tab ini. Setiap karyawan punya satu jabatan.',
+      ],
+    ]),
   ],
   payroll: [
-    [
-      '[data-tour=new-period]',
-      'Buat periode',
-      'Pilih bulan dan tahun. Slip dibuat untuk semua karyawan aktif.',
-    ],
-    ['.period-context', 'Periode', 'Ganti bulan atau buat periode baru.'],
-    [
-      '[data-tour=finalize]',
-      'Finalisasi',
-      'Setelah final, angka gaji terkunci.',
-    ],
-    [tab('send'), 'Kirim slip', 'Slip periode final dikirim dari sini.'],
-  ],
-  send: [
-    ['.period-context', 'Periode', 'Hanya periode final yang bisa dikirim.'],
-    [filter, 'Status kirim', 'Saring yang gagal atau belum terkirim.'],
-    ['[data-tour=send-all]', 'Kirim sekaligus', 'Semua slip yang siap.'],
-    [
-      '.empty-state a[href="/payroll"]',
-      'Mulai dari daftar gaji',
-      'Slip muncul setelah periode difinalisasi.',
-    ],
-  ],
-  'payroll/settings': [
-    ['[name=slip_signer_name]', 'Penandatangan', 'Tercetak di bawah slip.'],
-    [
-      '[name=email_body]',
-      'Isi email',
-      '{{nama}}, {{bulan}}, dan {{tahun}} terisi otomatis.',
-    ],
-    [action, 'Simpan', 'Perubahan baru berlaku setelah disimpan.'],
+    step(
+      'payroll',
+      [
+        [
+          '[data-tour=finalize]',
+          'Finalisasi periode',
+          'Setelah angkanya benar, finalisasi untuk mengunci gaji bulan ini.',
+        ],
+        [
+          '[data-tour=new-period]',
+          'Buat periode baru',
+          'Pilih bulan dan tahun. Slip dibuat untuk semua karyawan aktif.',
+        ],
+      ],
+      'write',
+    ),
+    step('payroll', [
+      [
+        'tbody tr',
+        'Rincian gaji',
+        'Buka satu baris untuk melihat komponen gaji. Draf masih bisa diubah.',
+      ],
+      [
+        '.empty-state',
+        'Daftar gaji',
+        'Gaji tiap karyawan tampil di sini setelah periode dibuat.',
+      ],
+    ]),
+    step('send', [
+      [
+        '.toolbar',
+        'Kirim slip gaji',
+        'Cari karyawan atau saring status kirim, lalu buka barisnya untuk mengirim.',
+      ],
+      [
+        '.empty-state',
+        'Slip gaji',
+        'Slip bisa dikirim lewat email setelah periode difinalisasi.',
+      ],
+    ]),
+    step('payroll/settings', [
+      [
+        '.field:has([name=slip_signer_name])',
+        'Penandatangan slip',
+        'Nama ini tercetak di bagian bawah slip gaji.',
+      ],
+    ]),
+    step('payroll/settings', [
+      [
+        '.field:has([name=email_body])',
+        'Isi email',
+        'Teks pengantar slip. {{nama}}, {{bulan}}, dan {{tahun}} diisi otomatis.',
+      ],
+    ]),
   ],
   accounts: [
-    [action, 'Tambah akun', 'Satu akun untuk satu karyawan.'],
-    [filter, 'Saring peran', 'Pilih satu atau beberapa peran.'],
-    [tab('accounts/roles'), 'Hak akses', 'Atur izin tiap peran.'],
+    step('accounts', [
+      [
+        primary,
+        'Tambah akun',
+        'Beri karyawan akses masuk. Satu karyawan punya satu akun.',
+      ],
+    ]),
+    step('accounts', [
+      [
+        'tbody tr',
+        'Detail akun',
+        'Buka satu akun untuk mengubah peran, status, atau kata sandinya.',
+      ],
+    ]),
+    step('accounts/activity', [
+      [
+        '.toolbar',
+        'Aktivitas akun',
+        'Lihat siapa yang masuk, keluar, atau mengubah akun.',
+      ],
+    ]),
+    step('accounts/roles', [
+      [
+        'table.permissions thead',
+        'Peran & hak akses',
+        'Setiap kolom adalah satu peran. Centang izin yang boleh dipakainya.',
+      ],
+    ]),
+    step('accounts/roles', [
+      [
+        primary,
+        'Tambah peran',
+        'Buat peran baru kalau butuh gabungan izin yang berbeda.',
+      ],
+    ]),
+  ],
+  'employees/detail': [
+    step('employees/detail', [
+      [
+        '.subnav',
+        'Karyawan dan akun',
+        'Pindah antara data karyawan dan akunnya.',
+      ],
+    ]),
+    step('employees/detail', [
+      [
+        '[data-tour=preview]',
+        'Pratinjau',
+        'Periksa hasil perubahan sebelum disimpan.',
+      ],
+    ]),
+    step('employees/detail', [
+      [primary, 'Simpan', 'Perubahan baru berlaku setelah disimpan.'],
+    ]),
   ],
   'accounts/detail': [
-    ['.subnav', 'Data dan akun', 'Pindah antara data karyawan dan akunnya.'],
-    [action, 'Kelola akun', 'Ubah peran, status, atau kata sandi.'],
-  ],
-  'accounts/activity': [
-    ['.search-box', 'Cari pengguna', 'Ketik nama pengguna.'],
-    [filter, 'Jenis aktivitas', 'Pilih satu atau beberapa.'],
-  ],
-  'accounts/roles': [
-    ['.role-scroll', 'Hak akses', 'Centang izin untuk tiap peran.'],
-    [action, 'Tambah peran', 'Buat peran dengan izin sendiri.'],
+    step('accounts/detail', [
+      [
+        '.subnav',
+        'Karyawan dan akun',
+        'Pindah antara data karyawan dan akunnya.',
+      ],
+    ]),
+    step('accounts/detail', [
+      [
+        'button.btn-primary',
+        'Ubah akun',
+        'Atur peran, status, dan kata sandi.',
+      ],
+      [
+        'a.btn-primary',
+        'Pengaturan profil',
+        'Kata sandi akun sendiri diubah di sini.',
+      ],
+    ]),
   ],
   settings: [
-    ['.my-employee', 'Profil kamu', 'Data karyawan yang terhubung ke akun.'],
-    ['.editor', 'Kata sandi', 'Setelah diganti, kamu perlu masuk lagi.'],
+    step('settings', [
+      [
+        '.my-employee',
+        'Profil Anda',
+        'Akun ini terhubung ke data karyawan berikut.',
+      ],
+    ]),
+    step('settings', [
+      [
+        '.editor',
+        'Ubah kata sandi',
+        'Setelah disimpan, Anda perlu masuk lagi.',
+      ],
+    ]),
   ],
 }
 
-const visible = (el) => !!el && el.getClientRects().length > 0
+const visible = (selector) =>
+  !!document.querySelector(selector)?.getClientRects().length
 
-export default function Tour({ user, page }) {
-  const [steps, setSteps] = useState([])
-  const [index, setIndex] = useState(0)
-  const card = useRef(null)
-  const step = steps[index]
+// Kept outside React so a tour survives moving to the next tab.
+let running = null
+
+export default function Tour({ user, page, allowed, period }) {
+  const router = useRouter()
+  const [current, setCurrent] = useState(null)
+  const layer = useRef(null),
+    spot = useRef(null),
+    card = useRef(null)
+
+  function end() {
+    running = null
+    setCurrent(null)
+  }
+  function show() {
+    const { steps, index } = running
+    const variant = steps[index].show.find(([target]) => visible(target))
+    if (!variant) return advance()
+    const [target, title, text] = variant
+    setCurrent({ target, title, text, index, total: steps.length })
+  }
+  function advance() {
+    running.index++
+    const following = running.steps[running.index]
+    if (!following) return end()
+    if (following.page === page) return show()
+    setCurrent((value) => value && { ...value, moving: true })
+    router.push('/' + following.page + (period ? '?period=' + period : ''))
+  }
 
   useEffect(() => {
-    const key = `tour:${user}:${page}`
+    const section =
+      page.endsWith('/detail') || page === 'settings' ? page : parentPage(page)
+    const key = `tour:${user.id}:${section}`
     function start(replay) {
-      const found = (tours[page] || [])
-        .filter(([target]) => visible(document.querySelector(target)))
-        .slice(0, 3)
-      if (!found.length || document.querySelector('dialog[open]')) return
+      const steps = (tours[section] || []).filter(
+        (item) =>
+          allowed.includes(item.page.replace('/detail', '')) &&
+          (!item.need ||
+            user.role === 'SUPER_ADMIN' ||
+            user.permissions.includes(item.need)),
+      )
+      // Begin with the tab the person opened, then carry on to the others.
+      const from = steps.findIndex((item) => item.page === page)
+      if (from < 0 || document.querySelector('dialog[open]')) return
       try {
         if (!replay && localStorage.getItem(key)) return
         // Marked on show, so leaving the page never brings it back.
@@ -99,79 +256,97 @@ export default function Tour({ user, page }) {
       } catch {
         if (!replay) return
       }
-      setIndex(0)
-      setSteps(found)
+      running = {
+        steps: [...steps.slice(from), ...steps.slice(0, from)],
+        index: 0,
+      }
+      show()
     }
-    const timer = setTimeout(() => start(false), 500)
+    let timer
+    if (running?.steps[running.index]?.page === page) show()
+    else {
+      end()
+      timer = setTimeout(() => start(false), 500)
+    }
     const replay = () => start(true)
     window.addEventListener('tour:start', replay)
     return () => {
       clearTimeout(timer)
       window.removeEventListener('tour:start', replay)
     }
-  }, [user, page])
+  }, [page])
 
   useEffect(() => {
-    if (!step) return
-    const target = document.querySelector(step[0])
-    if (!target) return setSteps([])
-    target.classList.add('tour-target')
-    target.scrollIntoView({ block: 'nearest' })
+    if (!current) return
+    if (!layer.current.open) layer.current.showModal()
+    const target = document.querySelector(current.target)
+    if (!target) return
+    target.scrollIntoView({ block: 'center' })
+    // The card takes focus, so no button looks pre-selected.
+    card.current.focus({ preventScroll: true })
+    let frame, placed
+    // Followed every frame: page entrances and scrolling move the target.
     function place() {
-      const box = card.current
-      if (!box) return
-      if (innerWidth <= 760) {
-        // Phones use a bottom sheet, or a top one if the target is down low.
-        const low = target.getBoundingClientRect().top > innerHeight / 2
-        box.style.cssText = low ? 'top:12px' : 'bottom:12px'
-        return
-      }
       const at = target.getBoundingClientRect()
-      const width = box.offsetWidth,
-        height = box.offsetHeight
-      const left = Math.max(12, Math.min(at.left, innerWidth - width - 12))
-      let top = at.bottom + 12
-      if (top + height > innerHeight - 12)
-        top = Math.max(12, at.top - height - 12)
-      box.style.cssText = `left:${left}px;top:${top}px`
+      const height = card.current.offsetHeight,
+        width = card.current.offsetWidth
+      const now = [at.x, at.y, at.width, at.height, height, innerHeight].join()
+      if (now !== placed) {
+        placed = now
+        const top = Math.max(4, at.top - 6),
+          bottom = Math.min(innerHeight - 4, at.bottom + 6),
+          left = Math.max(4, at.left - 6),
+          right = Math.min(innerWidth - 4, at.right + 6)
+        spot.current.style.cssText = `top:${top}px;left:${left}px;width:${right - left}px;height:${bottom - top}px`
+        let y = bottom + 14
+        if (y + height > innerHeight - 12) y = top - height - 14
+        if (y < 12) y = innerHeight - height - 12
+        const x = Math.max(12, Math.min(left, innerWidth - width - 12))
+        card.current.style.cssText = `top:${y}px;left:${x}px`
+      }
+      frame = requestAnimationFrame(place)
     }
     place()
-    const escape = (e) => e.key === 'Escape' && setSteps([])
-    window.addEventListener('resize', place)
-    window.addEventListener('scroll', place, true)
-    window.addEventListener('keydown', escape)
-    return () => {
-      target.classList.remove('tour-target')
-      window.removeEventListener('resize', place)
-      window.removeEventListener('scroll', place, true)
-      window.removeEventListener('keydown', escape)
-    }
-  }, [step])
+    return () => cancelAnimationFrame(frame)
+  }, [current])
 
-  if (!step) return null
-  const last = index === steps.length - 1
+  if (!current) return null
+  const last = current.index === current.total - 1
   return (
-    <div className="tour" ref={card} role="dialog" aria-label="Tur halaman">
-      <div aria-live="polite">
-        <h2>{step[1]}</h2>
-        <p>{step[2]}</p>
-      </div>
-      <div className="tour-foot">
-        <span>
-          {index + 1}/{steps.length}
-        </span>
-        {!last && (
-          <button className="btn btn-sm btn-link" onClick={() => setSteps([])}>
-            Lewati
+    <dialog
+      className="tour-layer"
+      ref={layer}
+      aria-labelledby="tour-title"
+      aria-describedby="tour-text"
+      onCancel={(e) => {
+        e.preventDefault()
+        end()
+      }}
+    >
+      <div className="tour-spot" ref={spot} />
+      <div className="tour" ref={card} tabIndex={-1}>
+        <div aria-live="polite">
+          <h2 id="tour-title">{current.title}</h2>
+          <p id="tour-text">{current.text}</p>
+        </div>
+        <div className="tour-foot">
+          <span>
+            {current.index + 1}/{current.total}
+          </span>
+          {!last && (
+            <button className="btn btn-sm btn-link" onClick={end}>
+              Lewati
+            </button>
+          )}
+          <button
+            className="btn btn-sm btn-primary"
+            disabled={current.moving}
+            onClick={() => (last ? end() : advance())}
+          >
+            {last ? 'Selesai' : 'Lanjut'}
           </button>
-        )}
-        <button
-          className="btn btn-sm btn-primary"
-          onClick={() => (last ? setSteps([]) : setIndex(index + 1))}
-        >
-          {last ? 'Selesai' : 'Lanjut'}
-        </button>
+        </div>
       </div>
-    </div>
+    </dialog>
   )
 }

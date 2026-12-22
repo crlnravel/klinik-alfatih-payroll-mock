@@ -1,5 +1,7 @@
 'use client'
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { parse } from 'csv-parse/browser/esm/sync'
 import {
   Head,
@@ -111,6 +113,7 @@ function Import({ positions, close }) {
   )
 }
 export default function Directory({ page, data, tabs }) {
+  const router = useRouter()
   const [editing, edit] = useState(data.detail ? data.people[0] : null),
     [term, search] = useState(''),
     [statuses, setStatuses] = useState([]),
@@ -121,19 +124,28 @@ export default function Directory({ page, data, tabs }) {
     data.positions.map((p) => [p.id, p.name]),
   )
   const close = () => edit(null)
+  const add = () => edit({ status: 'PERMANENT', is_active: true })
   if (page === 'positions')
     return (
       <>
         <Head title="Jabatan">
-          <button className="btn btn-primary" onClick={() => edit({})}>
-            Tambah jabatan
-          </button>
+          {!!data.positions.length && (
+            <button className="btn btn-primary" onClick={() => edit({})}>
+              Tambah jabatan
+            </button>
+          )}
         </Head>
         <List
           items={data.positions}
           unit="jabatan"
           headers={['Jabatan', 'Jumlah karyawan', '']}
-          empty={<Empty title="Belum ada jabatan" />}
+          empty={
+            <Empty title="Belum ada jabatan">
+              <button className="btn btn-primary" onClick={() => edit({})}>
+                Tambah jabatan
+              </button>
+            </Empty>
+          }
           render={(p) => (
             <tr key={p.id}>
               <td>{p.name}</td>
@@ -178,12 +190,11 @@ export default function Directory({ page, data, tabs }) {
             <button className="btn import-open" onClick={() => edit('import')}>
               Impor CSV
             </button>
-            <button
-              className="btn btn-primary"
-              onClick={() => edit({ status: 'PERMANENT', is_active: true })}
-            >
-              Tambah karyawan
-            </button>
+            {!!data.people.length && (
+              <button className="btn btn-primary" onClick={add}>
+                Tambah karyawan
+              </button>
+            )}
           </Head>
           <div className="toolbar">
             <Search
@@ -214,7 +225,7 @@ export default function Directory({ page, data, tabs }) {
               data.people.length ? (
                 <Empty title="Tidak ada hasil">
                   <button
-                    className="btn btn-sm"
+                    className="btn btn-primary"
                     onClick={() => {
                       search('')
                       setStatuses([])
@@ -226,10 +237,14 @@ export default function Directory({ page, data, tabs }) {
                 </Empty>
               ) : (
                 <Empty title="Belum ada karyawan">
-                  {!data.positions.length && (
-                    <a className="btn btn-sm" href="/positions">
-                      Tambah jabatan dulu
-                    </a>
+                  {data.positions.length ? (
+                    <button className="btn btn-primary" onClick={add}>
+                      Tambah karyawan
+                    </button>
+                  ) : (
+                    <Link className="btn btn-primary" href="/positions">
+                      Tambah jabatan
+                    </Link>
                   )}
                 </Empty>
               )
@@ -241,7 +256,7 @@ export default function Directory({ page, data, tabs }) {
                 data-status={p.is_active ? statusNames[p.status] : ''}
                 onClick={(e) => {
                   if (!e.target.closest('input,a'))
-                    location.assign('/employees/' + p.id)
+                    router.push('/employees/' + p.id)
                 }}
               >
                 <td className="code">
@@ -261,9 +276,9 @@ export default function Directory({ page, data, tabs }) {
                   <span>{p.code}</span>
                 </td>
                 <td>
-                  <a className="account-name" href={'/employees/' + p.id}>
+                  <Link className="account-name" href={'/employees/' + p.id}>
                     {p.name}
-                  </a>
+                  </Link>
                 </td>
                 <td>{p.job}</td>
                 <td>
@@ -407,7 +422,7 @@ export default function Directory({ page, data, tabs }) {
                   ) : (
                     <div className="field">
                       <span>Jabatan</span>
-                      <a href="/positions">Tambah jabatan dulu</a>
+                      <Link href="/positions">Tambah jabatan</Link>
                     </div>
                   )}
                   <Pick

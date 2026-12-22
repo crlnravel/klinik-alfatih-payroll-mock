@@ -1,16 +1,19 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
+import Link from 'next/link'
 import { navigation, groups, parentPage } from '../lib/navigation.mjs'
 import { post } from './controls'
 
 function destination(page, [key, label]) {
+  // The schema diagram is a plain route handler, not a page of the app.
+  const Anchor = key === 'schema' ? 'a' : Link
   return (
-    <a
+    <Anchor
       key={key}
       href={'/' + key}
       aria-current={key === page ? 'page' : undefined}
     >
       {label}
-    </a>
+    </Anchor>
   )
 }
 
@@ -31,6 +34,10 @@ export function Sections({ allowed, page, drawer = false, personal = false }) {
 
 export default function Header({ allowed, page, user }) {
   const menu = useRef(null)
+  useEffect(() => {
+    menu.current.close()
+    document.getElementById('account-popover').hidePopover()
+  }, [page])
   const words = user.name.trim().split(/\s+/)
   const initials =
     [words[0], words.length > 1 ? words.at(-1) : '']
@@ -91,10 +98,10 @@ export default function Header({ allowed, page, user }) {
   return (
     <header>
       <div className="bar">
-        <a className="brand" href="/menu">
+        <Link className="brand" href="/menu">
           <i />
           Klinik Al Fatih
-        </a>
+        </Link>
         <nav aria-label="Utama">
           {shortcuts.map((link) => destination(parentPage(page), link))}
         </nav>
@@ -151,13 +158,13 @@ export function Subnav({ page, allowed, period }) {
   return (
     <nav className="subnav" aria-label="Bagian">
       {links.map(([path, label]) => (
-        <a
+        <Link
           key={path}
           aria-current={path === page ? 'page' : undefined}
           href={'/' + path + (period ? '?period=' + period : '')}
         >
           {label}
-        </a>
+        </Link>
       ))}
     </nav>
   )

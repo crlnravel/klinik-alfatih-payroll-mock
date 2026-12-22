@@ -7,6 +7,12 @@ INSERT INTO users (name, email, password_hash, role) VALUES
 UPDATE app_settings SET value = 'Sari Wulandari' WHERE key = 'slip_signer_name';
 UPDATE app_settings SET value = E'Yth. {{nama}},\n\nTerlampir slip gaji Anda untuk periode {{bulan}} {{tahun}}. Jika ada pertanyaan, silakan hubungi bagian keuangan klinik.\n\nTerima kasih.\nManajemen Klinik Al Fatih' WHERE key = 'email_body';
 
+INSERT INTO positions (name) VALUES
+  ('Pimpinan/Direktur'), ('Dokter Umum'), ('KTU/Bendahara'), ('Apoteker'),
+  ('Asisten Apoteker'), ('Perawat'), ('Bidan'), ('Administrasi'), ('Kasir'),
+  ('Kesling'), ('Ahli Gizi'), ('Satpam'), ('CS'), ('Juru Masak'), ('Sopir'),
+  ('Instruktur Senam');
+
 INSERT INTO employees (employee_code, full_name, position_id, employment_type, email, bank_name, bank_account_no, bank_account_holder, join_date) VALUES
   ('KAF-001', 'Budi Santoso', (SELECT id FROM positions WHERE name = 'Pimpinan/Direktur'), 'PERMANENT', 'budi.santoso@example.com', 'BRI', '009876541101', 'Budi Santoso', '2019-03-01'),
   ('KAF-002', 'dr. Ayu Lestari', (SELECT id FROM positions WHERE name = 'Dokter Umum'), 'PERMANENT', 'ayu.lestari@example.com', 'BRI', '009876542202', 'dr. Ayu Lestari', '2020-02-10'),

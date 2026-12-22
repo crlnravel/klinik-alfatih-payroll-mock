@@ -170,12 +170,6 @@ INSERT INTO salary_components (code, name, type, sort_order) VALUES
   ('POT_BPJS',        'Potongan BPJS',      'DEDUCTION',  6),
   ('POT_LAIN',        'Potongan Lain-lain', 'DEDUCTION',  7);
 
-INSERT INTO positions (name) VALUES
-  ('Pimpinan/Direktur'), ('Dokter Umum'), ('KTU/Bendahara'), ('Apoteker'),
-  ('Asisten Apoteker'), ('Perawat'), ('Bidan'), ('Administrasi'), ('Kasir'),
-  ('Kesling'), ('Ahli Gizi'), ('Satpam'), ('CS'), ('Juru Masak'), ('Sopir'),
-  ('Instruktur Senam');
-
 INSERT INTO app_settings (key, value) VALUES
   ('clinic_name',        'Klinik Al Fatih'),
   ('slip_signer_name',   NULL),

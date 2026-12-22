@@ -1,5 +1,7 @@
 'use client'
 import { Fragment, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import {
   Head,
   Pick,
@@ -28,7 +30,14 @@ const deliveryDots = {
   FAILED: '#d93a2b',
   SENT: '#1f9d47',
 }
-export default function Payroll({ sending, data, editable, canSend }) {
+export default function Payroll({
+  sending,
+  data,
+  editable,
+  canSend,
+  canDirectory,
+}) {
+  const router = useRouter()
   const { periods, selected, people, components } = data
   const [term, search] = useState(''),
     [filters, setFilters] = useState([]),
@@ -81,7 +90,7 @@ export default function Payroll({ sending, data, editable, canSend }) {
         onChange={(v) =>
           v === 'new'
             ? setAction('new')
-            : location.assign(location.pathname + '?period=' + v)
+            : router.push(location.pathname + '?period=' + v)
         }
       />
       <span className={'badge ' + (draft ? 'b-warning' : 'b-success')}>
@@ -92,7 +101,7 @@ export default function Payroll({ sending, data, editable, canSend }) {
   return (
     <>
       <Head title={title} context={context}>
-        {editable && !sending && !draft && (
+        {editable && !sending && selected && !draft && (
           <button
             className="btn btn-primary"
             data-tour="new-period"
@@ -122,23 +131,42 @@ export default function Payroll({ sending, data, editable, canSend }) {
         )}
       </Head>
       {sending && draft ? (
-        <p>
-          Slip tersedia setelah periode difinalisasi.{' '}
-          <a href={'/payroll?period=' + selected.id}>Lihat daftar gaji</a>
-        </p>
+        <Empty title="Slip tersedia setelah periode difinalisasi">
+          <Link
+            className="btn btn-primary"
+            href={'/payroll?period=' + selected.id}
+          >
+            Buka daftar gaji
+          </Link>
+        </Empty>
       ) : !selected ? (
         sending ? (
           <Empty title="Belum ada slip gaji">
-            <a className="btn btn-sm" href="/payroll">
+            <Link className="btn btn-primary" href="/payroll">
               Buka daftar gaji
-            </a>
+            </Link>
           </Empty>
         ) : (
           <Empty title="Belum ada periode gaji">
-            {data.staff === 0 && (
-              <a className="btn btn-sm" href="/employees">
-                Tambah karyawan dulu
-              </a>
+            {data.staff === 0 && canDirectory ? (
+              <Link className="btn btn-primary" href="/employees">
+                Tambah karyawan
+              </Link>
+            ) : editable ? (
+              <button
+                className="btn btn-primary"
+                data-tour="new-period"
+                onClick={() => setAction('new')}
+              >
+                Buat periode baru
+              </button>
+            ) : (
+              <button
+                className="btn btn-primary"
+                onClick={() => router.refresh()}
+              >
+                Muat ulang
+              </button>
             )}
           </Empty>
         )
@@ -173,12 +201,10 @@ export default function Payroll({ sending, data, editable, canSend }) {
             items={items}
             unit="karyawan"
             empty={
-              <Empty
-                title={people.length ? 'Tidak ada hasil' : 'Belum ada slip'}
-              >
-                {!!people.length && (
+              people.length ? (
+                <Empty title="Tidak ada hasil">
                   <button
-                    className="btn btn-sm"
+                    className="btn btn-primary"
                     onClick={() => {
                       search('')
                       setFilters([])
@@ -186,8 +212,17 @@ export default function Payroll({ sending, data, editable, canSend }) {
                   >
                     Hapus filter
                   </button>
-                )}
-              </Empty>
+                </Empty>
+              ) : (
+                <Empty title="Belum ada karyawan di periode ini">
+                  <Link
+                    className="btn btn-primary"
+                    href={canDirectory ? '/employees' : '/settings'}
+                  >
+                    {canDirectory ? 'Lihat karyawan' : 'Pengaturan profil'}
+                  </Link>
+                </Empty>
+              )
             }
             headers={
               sending
