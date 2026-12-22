@@ -237,7 +237,7 @@ export default function Tour({ user, page, allowed, period }) {
   useEffect(() => {
     const section =
       page.endsWith('/detail') || page === 'settings' ? page : parentPage(page)
-    const key = `tour:${user.id}:${section}`
+    const key = `section-tour:${user.id}:${section}`
     function start(replay) {
       const steps = (tours[section] || []).filter(
         (item) =>
