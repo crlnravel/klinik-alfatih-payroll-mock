@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Head, Pick, List, Empty, Cards } from './controls'
+import Icon from './icons'
 import { periodName, rupiah } from '../lib/template.mjs'
 
 const durations = {
@@ -46,14 +47,16 @@ export default function History({ data }) {
       <Head title="Riwayat gaji">
         {!!rows.length && (
           <button className="btn btn-primary" onClick={download}>
-            Ekspor CSV
+            <Icon name="download" />
+            <span>Ekspor CSV</span>
           </button>
         )}
       </Head>
       {!data.history.length ? (
         <Empty title="Belum ada periode final">
           <Link className="btn btn-primary" href="/payroll">
-            Buka slip gaji
+            <Icon name="next" />
+            <span>Buka slip gaji</span>
           </Link>
         </Empty>
       ) : (
@@ -89,7 +92,8 @@ export default function History({ data }) {
                     className="btn btn-primary"
                     onClick={() => setDuration('all')}
                   >
-                    Tampilkan semua
+                    <Icon name="refresh" />
+                    <span>Tampilkan semua</span>
                   </button>
                 </Empty>
               }

@@ -20,6 +20,7 @@ import {
   statusNames,
   post,
 } from './controls'
+import Icon from './icons'
 import { rupiah } from '../lib/template.mjs'
 
 const statusDots = {
@@ -140,7 +141,8 @@ export default function Directory({ page, data, canAccounts }) {
         <Head title="Jabatan">
           {!!data.positions.length && (
             <button className="btn btn-primary" onClick={() => edit({})}>
-              Tambah jabatan
+              <Icon name="plus" />
+              <span>Tambah jabatan</span>
             </button>
           )}
         </Head>
@@ -151,7 +153,8 @@ export default function Directory({ page, data, canAccounts }) {
           empty={
             <Empty title="Belum ada jabatan">
               <button className="btn btn-primary" onClick={() => edit({})}>
-                Tambah jabatan
+                <Icon name="plus" />
+                <span>Tambah jabatan</span>
               </button>
             </Empty>
           }
@@ -161,14 +164,21 @@ export default function Directory({ page, data, canAccounts }) {
               <td>{p.count}</td>
               <td>
                 <div className="row-actions">
-                  <button className="btn btn-sm" onClick={() => edit(p)}>
-                    Ubah
+                  <button
+                    className="btn btn-sm"
+                    aria-label={'Ubah ' + p.name}
+                    onClick={() => edit(p)}
+                  >
+                    <Icon name="pencil" />
+                    <span>Ubah</span>
                   </button>
                   <button
                     className="btn btn-sm btn-danger"
+                    aria-label={'Hapus ' + p.name}
                     onClick={() => edit({ ...p, removing: true })}
                   >
-                    Hapus
+                    <Icon name="trash" />
+                    <span>Hapus</span>
                   </button>
                 </div>
               </td>
@@ -220,11 +230,13 @@ export default function Directory({ page, data, canAccounts }) {
     <>
       <Head title="Karyawan">
         <button className="btn import-open" onClick={() => edit('import')}>
-          Impor CSV
+          <Icon name="upload" />
+          <span>Impor CSV</span>
         </button>
         {!!data.people.length && (
           <button className="btn btn-primary" onClick={add}>
-            Tambah karyawan
+            <Icon name="plus" />
+            <span>Tambah karyawan</span>
           </button>
         )}
       </Head>
@@ -264,18 +276,21 @@ export default function Directory({ page, data, canAccounts }) {
                   setJobs([])
                 }}
               >
-                Hapus filter
+                <Icon name="x" />
+                <span>Hapus filter</span>
               </button>
             </Empty>
           ) : (
             <Empty title="Belum ada karyawan">
               {data.positions.length ? (
                 <button className="btn btn-primary" onClick={add}>
-                  Tambah karyawan
+                  <Icon name="plus" />
+                  <span>Tambah karyawan</span>
                 </button>
               ) : (
                 <Link className="btn btn-primary" href="/positions">
-                  Tambah jabatan
+                  <Icon name="plus" />
+                  <span>Tambah jabatan</span>
                 </Link>
               )}
             </Empty>
@@ -284,7 +299,7 @@ export default function Directory({ page, data, canAccounts }) {
         render={(p) => (
           <tr
             key={p.id}
-            className="record"
+            className={'record' + (p.own ? ' mine' : '')}
             data-status={p.is_active ? statusNames[p.status] : ''}
             onClick={(e) => {
               if (!e.target.closest('input,a'))
@@ -311,6 +326,7 @@ export default function Directory({ page, data, canAccounts }) {
               <Link className="account-name" href={'/employees/' + p.id}>
                 {p.name}
               </Link>
+              {p.own && <span className="you">Anda</span>}
             </td>
             <td>{p.job}</td>
             <td>
@@ -325,7 +341,9 @@ export default function Directory({ page, data, canAccounts }) {
       />
       {!!selected.length && (
         <div className="bulk">
-          <button onClick={() => choose([])}>×</button>
+          <button aria-label="Batalkan pilihan" onClick={() => choose([])}>
+            ×
+          </button>
           <span>{selected.length} dipilih</span>
           <Copy
             label="Salin email"
@@ -399,7 +417,10 @@ function EmployeeFields({ person, positions, account }) {
           ) : (
             <div className="field">
               <span>Jabatan</span>
-              <Link href="/positions">Tambah jabatan</Link>
+              <Link href="/positions">
+                <Icon name="plus" />
+                <span>Tambah jabatan</span>
+              </Link>
             </div>
           )}
           <Pick
@@ -468,8 +489,10 @@ function Employee({ person, data, positions, canAccounts }) {
   const gaji = data.tab === 'gaji'
   const [removing, remove] = useState(false),
     [amounts, setAmounts] = useState(person.amounts || {})
+  // Lembur and the like are entered per month on Slip gaji, not here.
+  const fixed = data.components.filter((c) => !c.monthly)
   const total = (type) =>
-    data.components
+    fixed
       .filter((c) => c.type === type)
       .reduce((s, c) => s + (Number(amounts[c.id]) || 0), 0)
   const account = canAccounts && (person.account_id || person.is_active) && (
@@ -505,7 +528,8 @@ function Employee({ person, data, positions, canAccounts }) {
       >
         <Head title={person.name}>
           <button className="btn btn-primary" type="submit">
-            Simpan
+            <Icon name="check" />
+            <span>Simpan</span>
           </button>
         </Head>
         <nav className="subnav" aria-label="Data karyawan">
@@ -526,9 +550,9 @@ function Employee({ person, data, positions, canAccounts }) {
           <>
             <Cards
               items={{
-                'Gaji kotor': rupiah(total('EARNING')),
-                Potongan: rupiah(total('DEDUCTION')),
-                'Gaji bersih': rupiah(total('EARNING') - total('DEDUCTION')),
+                'Pendapatan tetap': rupiah(total('EARNING')),
+                'Potongan tetap': rupiah(total('DEDUCTION')),
+                'Bersih tetap': rupiah(total('EARNING') - total('DEDUCTION')),
               }}
             />
             <div
@@ -545,7 +569,7 @@ function Employee({ person, data, positions, canAccounts }) {
                 <fieldset key={type}>
                   <legend>{title}</legend>
                   <Amounts
-                    components={data.components.filter((c) => c.type === type)}
+                    components={fixed.filter((c) => c.type === type)}
                     values={person.amounts}
                   />
                 </fieldset>
@@ -566,6 +590,7 @@ function Employee({ person, data, positions, canAccounts }) {
             {
               title: 'Hapus karyawan',
               button: 'Hapus',
+              icon: 'trash',
               danger: true,
               run: () => remove(true),
             },

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { Head, Form, Input, post } from './controls'
+import Icon from './icons'
 import { rights, requiresPayroll } from '../lib/permissions.mjs'
 
 function toggle(current, key) {
@@ -91,7 +92,8 @@ export default function Roles({ roles }) {
             show('new')
           }}
         >
-          Tambah peran
+          <Icon name="plus" />
+          <span>Tambah peran</span>
         </button>
       </Head>
       <div
@@ -186,10 +188,12 @@ export default function Roles({ roles }) {
         <div className="role-save">
           <span>{changes.length} peran diubah</span>
           <button className="btn" onClick={() => setDraft({})}>
-            Batal
+            <Icon name="x" />
+            <span>Batal</span>
           </button>
           <button className="btn btn-primary" onClick={() => show('review')}>
-            Tinjau perubahan
+            <Icon name="eye" />
+            <span>Tinjau perubahan</span>
           </button>
         </div>
       )}

@@ -6,6 +6,7 @@ import {
   Head,
   Pick,
   Form,
+  Input,
   List,
   Search,
   FilterMenu,
@@ -15,6 +16,7 @@ import {
   money,
   post,
 } from './controls'
+import Icon from './icons'
 import MailPreview from './mail-preview'
 import { periodName, rupiah } from '../lib/template.mjs'
 
@@ -37,6 +39,71 @@ const deliveryBadge = {
 }
 const unfilled = (p) => Number(p.gross) <= 0 || Number(p.net) < 0
 
+// An open month: type this month's amounts and see the slip change with them.
+function Adjust({ slip, period, components, preview, close, canDirectory }) {
+  const monthly = components.filter((c) => c.monthly)
+  const [values, set] = useState(() =>
+    Object.fromEntries(monthly.map((c) => [c.id, slip.amounts?.[c.id] || 0])),
+  )
+  const amounts = { ...slip.amounts, ...values }
+  const total = (type) =>
+    components
+      .filter((c) => c.type === type)
+      .reduce((s, c) => s + (Number(amounts[c.id]) || 0), 0)
+  const gross = total('EARNING'),
+    deductions = total('DEDUCTION')
+  return (
+    <Form
+      title={slip.name}
+      submit="Simpan"
+      close={close}
+      onSave={async () => {
+        await post('adjust', {
+          period: period.key,
+          id: slip.employee,
+          amounts: values,
+        })
+      }}
+    >
+      <Cards
+        items={{
+          Periode: periodName(period),
+          Jabatan: slip.job,
+          'Gaji bersih': rupiah(gross - deductions),
+        }}
+      />
+      <div className="grid2">
+        {monthly.map((c) => (
+          <Input
+            key={c.id}
+            name={'component-' + c.id}
+            label={c.name}
+            type="number"
+            min="0"
+            max="9999999999999"
+            initial={values[c.id]}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => set({ ...values, [c.id]: e.target.value })}
+          />
+        ))}
+      </div>
+      {preview({
+        ...slip,
+        amounts,
+        gross,
+        deductions,
+        net: gross - deductions,
+      })}
+      {canDirectory && (
+        <Link className="btn" href={`/employees/${slip.employee}?tab=gaji`}>
+          <Icon name="pencil" />
+          <span>Ubah gaji tetap</span>
+        </Link>
+      )}
+    </Form>
+  )
+}
+
 export default function Payroll({ data, canWrite, canSlips, canDirectory }) {
   const router = useRouter()
   const { periods, selected, people, components, settings, mailEnabled } = data
@@ -45,6 +112,8 @@ export default function Payroll({ data, canWrite, canSlips, canDirectory }) {
     [dialog, open] = useState(null),
     [chosen, choose] = useState('')
   const final = !!selected.id
+  const monthly = components.filter((c) => c.monthly)
+  const editable = !final && canWrite
   const close = () => open(null)
   const sum = (key) => people.reduce((s, p) => s + Number(p[key]), 0)
   const missing = final ? [] : people.filter(unfilled)
@@ -119,7 +188,8 @@ export default function Payroll({ data, canWrite, canSlips, canDirectory }) {
             data-tour="finalize"
             onClick={() => open('final')}
           >
-            {sendsNow ? 'Finalisasi dan kirim' : 'Finalisasi'}
+            <Icon name={sendsNow ? 'send' : 'lock'} />
+            <span>{sendsNow ? 'Finalisasi dan kirim' : 'Finalisasi'}</span>
           </button>
         )}
         {final && sendsNow && !!sendable.length && (
@@ -128,7 +198,8 @@ export default function Payroll({ data, canWrite, canSlips, canDirectory }) {
             data-tour="send-all"
             onClick={() => open('send')}
           >
-            Kirim {sendable.length} slip
+            <Icon name="send" />
+            <span>Kirim {sendable.length} slip</span>
           </button>
         )}
       </Head>
@@ -136,14 +207,16 @@ export default function Payroll({ data, canWrite, canSlips, canDirectory }) {
         <Empty title="Belum ada karyawan aktif">
           {canDirectory ? (
             <Link className="btn btn-primary" href="/employees">
-              Tambah karyawan
+              <Icon name="plus" />
+              <span>Tambah karyawan</span>
             </Link>
           ) : (
             <button
               className="btn btn-primary"
               onClick={() => router.refresh()}
             >
-              Muat ulang
+              <Icon name="refresh" />
+              <span>Muat ulang</span>
             </button>
           )}
         </Empty>
@@ -191,12 +264,14 @@ export default function Payroll({ data, canWrite, canSlips, canDirectory }) {
                     setFilters([])
                   }}
                 >
-                  Hapus filter
+                  <Icon name="x" />
+                  <span>Hapus filter</span>
                 </button>
               </Empty>
             }
             headers={[
               'Karyawan',
+              ...monthly.map((c) => c.name),
               'Gaji kotor',
               'Potongan',
               'Gaji bersih',
@@ -205,17 +280,26 @@ export default function Payroll({ data, canWrite, canSlips, canDirectory }) {
             render={(p) => {
               const [text, tone] = status(p)
               return (
-                <tr key={p.id} className="record" onClick={() => open(p)}>
+                <tr
+                  key={p.id}
+                  className={'record' + (editable ? ' editable' : '')}
+                  onClick={() => open(p)}
+                >
                   <td>
                     <button type="button" className="row-open">
                       {p.name}
                     </button>
                     <small>{p.job}</small>
                   </td>
-                  <td>{money(p.gross)}</td>
-                  <td>{money(p.deductions)}</td>
-                  <td>{money(p.net)}</td>
-                  <td>
+                  {monthly.map((c) => (
+                    <td key={c.id} className="extra">
+                      {money(p.amounts?.[c.id])}
+                    </td>
+                  ))}
+                  <td className="extra">{money(p.gross)}</td>
+                  <td className="extra">{money(p.deductions)}</td>
+                  <td className="net">{money(p.net)}</td>
+                  <td className="state">
                     <span className={'badge ' + tone}>{text}</span>
                   </td>
                 </tr>
@@ -292,7 +376,17 @@ export default function Payroll({ data, canWrite, canSlips, canDirectory }) {
           {preview(sample)}
         </Form>
       )}
-      {slip && (
+      {slip && editable && (
+        <Adjust
+          slip={slip}
+          period={selected}
+          components={components}
+          preview={preview}
+          close={close}
+          canDirectory={canDirectory}
+        />
+      )}
+      {slip && !editable && (
         <Form
           title={slip.name}
           submit={
@@ -334,7 +428,8 @@ export default function Payroll({ data, canWrite, canSlips, canDirectory }) {
           )}
           {!final && canDirectory && (
             <Link className="btn" href={`/employees/${slip.employee}?tab=gaji`}>
-              Ubah gaji
+              <Icon name="pencil" />
+              <span>Ubah gaji</span>
             </Link>
           )}
           {final && slip.employee && mailOff}

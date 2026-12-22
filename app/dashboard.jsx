@@ -13,6 +13,7 @@ import {
   Empty,
   post,
 } from './controls'
+import Icon from './icons'
 import Tour from './tour'
 import Directory from './directory'
 import Payroll from './payroll'
@@ -22,7 +23,7 @@ import Roles from './roles'
 import { rights } from '../lib/permissions.mjs'
 
 import { InfoGroup, Actions } from './controls'
-import Header, { Sections, Subnav } from './navigation'
+import Header, { Subnav } from './navigation'
 
 const eventLabels = {
   LOGIN: 'Masuk',
@@ -82,13 +83,15 @@ function Activity({ data }) {
                   filter(1, [], '')
                 }}
               >
-                Hapus filter
+                <Icon name="x" />
+                <span>Hapus filter</span>
               </button>
             </Empty>
           ) : (
             <Empty title="Belum ada aktivitas">
               <Link className="btn btn-primary" href="/accounts">
-                Lihat akun
+                <Icon name="next" />
+                <span>Lihat akun</span>
               </Link>
             </Empty>
           )
@@ -148,13 +151,12 @@ function PasswordForm({ close }) {
     </Form>
   )
 }
-function AccountDetail({ user, data, canDirectory }) {
+function AccountDetail({ data, canDirectory }) {
   const account = data.people[0]
   const [dialog, open] = useState(''),
     [role, setRole] = useState(account.role),
     [employee, setEmployee] = useState(account.employee_id)
   const roleNames = Object.fromEntries(data.roles.map((r) => [r.code, r.name]))
-  const mine = account.id === user.id
   const close = () => open('')
   const save = (change) =>
     post('accounts', {
@@ -200,50 +202,44 @@ function AccountDetail({ user, data, canDirectory }) {
           }}
         />
         <Actions
-          items={
-            mine
-              ? [
-                  {
-                    title: 'Kata sandi',
-                    button: 'Ganti kata sandi',
-                    run: () => open('own-password'),
-                  },
-                ]
-              : [
-                  {
-                    title: 'Data akun',
-                    value: 'Karyawan, nama, dan email',
-                    button: 'Ubah',
-                    run: () => open('identity'),
-                  },
-                  {
-                    title: 'Peran',
-                    value: roleNames[account.role],
-                    button: 'Ubah peran',
-                    run: () => open('role'),
-                  },
-                  {
-                    title: 'Kata sandi',
-                    button: 'Ganti kata sandi',
-                    run: () => open('password'),
-                  },
-                  {
-                    title: 'Status akun',
-                    value: account.is_active ? 'Aktif' : 'Nonaktif',
-                    button: account.is_active ? 'Nonaktifkan' : 'Aktifkan',
-                    run: () => open('status'),
-                  },
-                  {
-                    title: 'Hapus akun',
-                    button: 'Hapus',
-                    danger: true,
-                    run: () => open('remove'),
-                  },
-                ]
-          }
+          items={[
+            {
+              title: 'Data akun',
+              value: 'Karyawan, nama, dan email',
+              button: 'Ubah',
+              icon: 'pencil',
+              run: () => open('identity'),
+            },
+            {
+              title: 'Peran',
+              value: roleNames[account.role],
+              button: 'Ubah peran',
+              icon: 'shield',
+              run: () => open('role'),
+            },
+            {
+              title: 'Kata sandi',
+              button: 'Ganti kata sandi',
+              icon: 'key',
+              run: () => open('password'),
+            },
+            {
+              title: 'Status akun',
+              value: account.is_active ? 'Aktif' : 'Nonaktif',
+              button: account.is_active ? 'Nonaktifkan' : 'Aktifkan',
+              icon: account.is_active ? 'ban' : 'check',
+              run: () => open('status'),
+            },
+            {
+              title: 'Hapus akun',
+              button: 'Hapus',
+              icon: 'trash',
+              danger: true,
+              run: () => open('remove'),
+            },
+          ]}
         />
       </div>
-      {dialog === 'own-password' && <PasswordForm close={close} />}
       {dialog === 'identity' && (
         <Form
           title="Ubah data akun"
@@ -361,7 +357,7 @@ function AccountDetail({ user, data, canDirectory }) {
     </>
   )
 }
-function Accounts({ data }) {
+function Accounts({ user, data }) {
   const router = useRouter()
   const [taken, setTaken] = useState(false)
   const roleNames = Object.fromEntries(data.roles.map((r) => [r.code, r.name]))
@@ -403,7 +399,8 @@ function Accounts({ data }) {
               : setTaken(true)
           }
         >
-          Tambah akun
+          <Icon name="plus" />
+          <span>Tambah akun</span>
         </button>
       </Head>
       <div className="toolbar">
@@ -428,39 +425,50 @@ function Accounts({ data }) {
                 setRoles([])
               }}
             >
-              Hapus filter
+              <Icon name="x" />
+              <span>Hapus filter</span>
             </button>
           </Empty>
         }
         headers={['Nama', 'Peran', 'Status', '']}
-        render={(p) => (
-          <tr
-            key={p.id}
-            className="person-row"
-            onClick={(e) => {
-              if (!e.target.closest('a,button,input'))
-                router.push('/accounts/' + p.id)
-            }}
-          >
-            <td>
-              <Link className="account-name" href={'/accounts/' + p.id}>
-                {p.name}
-              </Link>
-              <small>{p.email}</small>
-            </td>
-            <td>{roleNames[p.role]}</td>
-            <td>
-              <span className={'badge ' + (p.is_active ? 'b-success' : '')}>
-                {p.is_active ? 'Aktif' : 'Nonaktif'}
-              </span>
-            </td>
-            <td className="num">
-              <Link className="btn btn-sm" href={'/accounts/' + p.id}>
-                Detail
-              </Link>
-            </td>
-          </tr>
-        )}
+        render={(p) => {
+          // Your own row leads to your profile.
+          const mine = p.id === user.id
+          const href = mine ? '/settings' : '/accounts/' + p.id
+          return (
+            <tr
+              key={p.id}
+              className={'person-row' + (mine ? ' mine' : '')}
+              onClick={(e) => {
+                if (!e.target.closest('a,button,input')) router.push(href)
+              }}
+            >
+              <td>
+                <Link className="account-name" href={href}>
+                  {p.name}
+                </Link>
+                {mine && <span className="you">Anda</span>}
+                <small>{p.email}</small>
+              </td>
+              <td>{roleNames[p.role]}</td>
+              <td>
+                <span className={'badge ' + (p.is_active ? 'b-success' : '')}>
+                  {p.is_active ? 'Aktif' : 'Nonaktif'}
+                </span>
+              </td>
+              <td className="num">
+                <Link
+                  className="btn btn-sm"
+                  aria-label={'Detail ' + p.name}
+                  href={href}
+                >
+                  <Icon name="eye" />
+                  <span>Detail</span>
+                </Link>
+              </td>
+            </tr>
+          )
+        }}
       />
       {taken && (
         <Form
@@ -528,6 +536,44 @@ function Accounts({ data }) {
     </>
   )
 }
+// Display choices kept on this device and applied before the page paints.
+function Accessibility() {
+  const [on, set] = useState({})
+  useEffect(() => {
+    const root = document.documentElement.dataset
+    set({ text: !!root.text, contrast: !!root.contrast })
+  }, [])
+  function toggle(key, value) {
+    const root = document.documentElement.dataset
+    if (value) root[key] = 'on'
+    else delete root[key]
+    set({ ...on, [key]: value })
+    try {
+      localStorage.setItem('display', JSON.stringify({ ...root }))
+    } catch {}
+  }
+  return (
+    <section className="info-group switches">
+      <h2>Aksesibilitas</h2>
+      <div>
+        {[
+          ['text', 'Teks lebih besar'],
+          ['contrast', 'Kontras tinggi'],
+        ].map(([key, label]) => (
+          <label key={key}>
+            {label}
+            <input
+              type="checkbox"
+              role="switch"
+              checked={!!on[key]}
+              onChange={(e) => toggle(key, e.target.checked)}
+            />
+          </label>
+        ))}
+      </div>
+    </section>
+  )
+}
 function Profile({ user, data, canDirectory }) {
   const [changing, change] = useState(false)
   const me = data.profile
@@ -557,11 +603,13 @@ function Profile({ user, data, canDirectory }) {
             Jabatan: me.job,
           }}
         />
+        <Accessibility />
         <Actions
           items={[
             {
               title: 'Kata sandi',
               button: 'Ganti kata sandi',
+              icon: 'key',
               run: () => change(true),
             },
           ]}
@@ -611,9 +659,13 @@ function SlipSettings({ data }) {
             )
           }
         >
-          {draft ? 'Kembali ke formulir' : 'Pratinjau'}
+          <Icon name={draft ? 'back' : 'eye'} />
+          <span>{draft ? 'Kembali ke formulir' : 'Pratinjau'}</span>
         </button>
-        <button className="btn btn-primary">Simpan</button>
+        <button className="btn btn-primary">
+          <Icon name="check" />
+          <span>Simpan</span>
+        </button>
       </Head>
       {message && <p role="status">{message}</p>}
       {draft && (
@@ -692,6 +744,9 @@ export default function Dashboard({ user, page, data, allowed }) {
     user.role === 'SUPER_ADMIN' || user.permissions.includes(key)
   return (
     <>
+      <a className="skip" href="#konten">
+        Lewati ke konten
+      </a>
       <Header page={page} user={user} allowed={allowed} />
       <Tour
         user={user}
@@ -699,6 +754,8 @@ export default function Dashboard({ user, page, data, allowed }) {
         page={data.detail ? page + '/detail' : page}
       />
       <main
+        id="konten"
+        tabIndex={-1}
         key={[page, data.detail, data.tab, data.selected?.key].join()}
         className={
           'main workspace ' + (page === 'accounts/activity' ? 'activity' : page)
@@ -711,21 +768,14 @@ export default function Dashboard({ user, page, data, allowed }) {
         {page === 'accounts' &&
           (data.detail ? (
             <AccountDetail
-              user={user}
               data={data}
               canDirectory={allowed.includes('employees')}
             />
           ) : (
-            <Accounts data={data} />
+            <Accounts user={user} data={data} />
           ))}
         {page === 'payroll/settings' && <SlipSettings data={data} />}
         {page === 'payroll/history' && <History data={data} />}
-        {page === 'menu' && (
-          <>
-            <h1>Menu utama</h1>
-            <Sections page={page} allowed={allowed} />
-          </>
-        )}
         {page === 'settings' && (
           <Profile
             user={user}
@@ -758,9 +808,6 @@ function Breadcrumbs({ page, person }) {
   return (
     <nav className="crumbs" aria-label="Jejak navigasi">
       <ol>
-        <li>
-          <Link href="/menu">Menu utama</Link>
-        </li>
         <li>
           <Link href={'/' + page}>
             {account ? 'Daftar akun' : 'Daftar karyawan'}

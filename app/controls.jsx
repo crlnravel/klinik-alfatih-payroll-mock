@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useId, useRef, useState } from 'react'
+import Icon, { iconFor } from './icons'
 
 export const statusNames = {
   PERMANENT: 'Tetap',
@@ -167,6 +168,7 @@ export function Copy({ value, label = 'Salin' }) {
     <button
       type="button"
       className="btn btn-sm"
+      aria-live="polite"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value)
@@ -177,7 +179,8 @@ export function Copy({ value, label = 'Salin' }) {
         }
       }}
     >
-      {done ? 'Tersalin' : label}
+      <Icon name={done ? 'check' : 'copy'} />
+      <span>{done ? 'Tersalin' : label}</span>
     </button>
   )
 }
@@ -191,6 +194,7 @@ export function Form({
   hideSubmit = false,
 }) {
   const dialog = useRef(null)
+  const heading = useId()
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false)
   useEffect(() => {
@@ -213,7 +217,7 @@ export function Form({
   }
   const content = (
     <form onSubmit={save} className="editor" aria-busy={busy}>
-      {title && <h2>{title}</h2>}
+      {title && <h2 id={heading}>{title}</h2>}
       {children}
       {error && (
         <p className="error" role="alert">
@@ -224,12 +228,14 @@ export function Form({
         <div className="dialog-actions">
           {close && (
             <button className="btn" type="button" onClick={close}>
-              {submit ? 'Batal' : 'Tutup'}
+              <Icon name="x" />
+              <span>{submit ? 'Batal' : 'Tutup'}</span>
             </button>
           )}
           {submit && (
             <button className="btn btn-primary" disabled={disabled || busy}>
-              {busy ? 'Memproses…' : submit}
+              <Icon name={iconFor(submit)} />
+              <span>{busy ? 'Memproses…' : submit}</span>
             </button>
           )}
         </div>
@@ -237,7 +243,11 @@ export function Form({
     </form>
   )
   return close ? (
-    <dialog ref={dialog} onCancel={close}>
+    <dialog
+      ref={dialog}
+      aria-labelledby={title ? heading : undefined}
+      onCancel={close}
+    >
       {content}
     </dialog>
   ) : (
@@ -271,11 +281,13 @@ export function List({ items, headers, render, unit, pagination, empty }) {
   return (
     <>
       <div className="tablewrap" ref={ref}>
-        <table>
+        <table aria-label={'Daftar ' + unit}>
           <thead>
             <tr>
               {headers.map((h) => (
-                <th key={h}>{h}</th>
+                <th key={h} scope="col">
+                  {h || <span className="sr-only">Aksi</span>}
+                </th>
               ))}
             </tr>
           </thead>
@@ -285,7 +297,7 @@ export function List({ items, headers, render, unit, pagination, empty }) {
         </table>
       </div>
       <div className="pager">
-        <span>
+        <span role="status">
           {start + 1}–{Math.min(total, start + 10)} dari {total} {unit}
         </span>
         {pages > 1 && (
@@ -508,23 +520,26 @@ export function Cards({ items }) {
 // Everything that changes or removes a record, at the bottom of its page.
 export function Actions({ items }) {
   const list = items.filter(Boolean)
+  const id = useId()
   if (!list.length) return null
   return (
     <section className="info-group action-group">
       <h2>Aksi</h2>
       <ul>
-        {list.map((item) => (
+        {list.map((item, index) => (
           <li key={item.title}>
-            <div>
+            <div id={id + index}>
               {item.title}
               {item.value && <small>{item.value}</small>}
             </div>
             <button
               type="button"
               className={'btn btn-sm' + (item.danger ? ' btn-danger' : '')}
+              aria-describedby={id + index}
               onClick={item.run}
             >
-              {item.button}
+              <Icon name={item.icon} />
+              <span>{item.button}</span>
             </button>
           </li>
         ))}

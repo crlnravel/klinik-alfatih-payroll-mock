@@ -27,6 +27,7 @@ const actions = {
   salary: 'directory',
   import: 'directory',
   settings: 'settings',
+  adjust: 'write',
   finalize: 'write',
   send: 'slips',
   logout: 'password',

@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { navigation, groups, parentPage } from '../lib/navigation.mjs'
+import { navigation, groups, home, parentPage } from '../lib/navigation.mjs'
 import { post } from './controls'
+import Icon from './icons'
 
 function destination(page, [key, label]) {
   // The schema diagram is a plain route handler, not a page of the app.
@@ -17,14 +18,17 @@ function destination(page, [key, label]) {
   )
 }
 
-export function Sections({ allowed, page, drawer = false, personal = false }) {
+function Sections({ allowed, page, personal }) {
   return (
-    <div className={drawer ? 'menu-groups' : 'menu-map'}>
+    <div className="menu-groups">
       {navigation(allowed)
         .filter((g) => !personal || !g.shortcuts)
         .map(({ title, links, shortcuts }) => (
-          <section key={title} className={shortcuts ? 'operational' : ''}>
-            <h2>{title}</h2>
+          <section
+            key={title || 'utama'}
+            className={shortcuts ? 'operational' : ''}
+          >
+            {title && <h2>{title}</h2>}
             {links.map((link) => destination(page, link))}
           </section>
         ))}
@@ -69,7 +73,7 @@ export default function Header({ allowed, page, user }) {
           </svg>
         </button>
       </div>
-      <Sections allowed={allowed} page={page} drawer personal={personal} />
+      <Sections allowed={allowed} page={page} personal={personal} />
       <button
         type="button"
         className="btn replay-tour"
@@ -79,7 +83,8 @@ export default function Header({ allowed, page, user }) {
           window.dispatchEvent(new Event('tour:start'))
         }}
       >
-        Lihat tur halaman ini
+        <Icon name="help" />
+        <span>Lihat tur</span>
       </button>
       <button
         className="btn signout"
@@ -88,7 +93,8 @@ export default function Header({ allowed, page, user }) {
           location.replace('/login')
         }}
       >
-        Keluar
+        <Icon name="logout" />
+        <span>Keluar</span>
       </button>
     </div>
   )
@@ -98,7 +104,7 @@ export default function Header({ allowed, page, user }) {
   return (
     <header>
       <div className="bar">
-        <Link className="brand" href="/menu">
+        <Link className="brand" href={'/' + home(allowed)}>
           <i />
           Klinik Al Fatih
         </Link>
@@ -108,7 +114,7 @@ export default function Header({ allowed, page, user }) {
         <button
           className="btn menu-trigger avatar"
           popoverTarget="account-popover"
-          aria-label={`Menu · ${user.name}`}
+          aria-label={`${initials} · Menu ${user.name}`}
         >
           <span aria-hidden="true">{initials}</span>
         </button>

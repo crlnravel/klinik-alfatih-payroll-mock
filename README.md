@@ -4,7 +4,7 @@ Next.js App Router with PostgreSQL, Node 22.12+ and npm. The web app uses indivi
 
 ## Default access
 
-| Role | Read payroll and salary lines | Employees and bank details | Finalize payroll | Slips and settings | Accounts, audit and schema |
+| Role | Read payroll and salary lines | Employees and bank details | Monthly amounts and finalize | Slips and settings | Accounts, audit and schema |
 | --- | --- | --- | --- | --- | --- |
 | Viewer | Yes | No | No | No | No |
 | Admin | Yes | Yes | Yes | Yes | No |
@@ -26,13 +26,17 @@ The schema scripts run together in a transaction. The migration script also acce
 
 ## Payroll
 
-CSV imports use public/karyawan.csv and commit in one transaction. Store account numbers as text. Monthly pay is entered on each employee's Gaji tab. This month and last month are read live from those records, so nothing is created or copied by hand. Finalizing (on Slip gaji) snapshots the active employees, locks the month and, when mail is on, queues the slips. Riwayat lists finalized months and exports them as CSV.
+CSV imports use public/karyawan.csv and commit in one transaction. Store account numbers as text. Fixed pay and deductions are entered on each employee's Gaji tab and repeat every month. Uang Lembur and Jasa Layanan are entered per month by clicking an employee on Slip gaji; they belong to that month only and start at zero in the next one. This month and last month are read live from those records, so nothing is created or copied by hand. Finalizing (on Slip gaji) snapshots the active employees, locks the month and, when mail is on, queues the slips. Riwayat lists finalized months and exports them as CSV.
 
 ## Deleting
 
 A position can be deleted once no employee uses it. Deleting an account keeps the employee. Deleting an employee also deletes their account, which only a Super Admin can do. You cannot delete your own account. Finalized payroll and the activity log are kept after either deletion.
 
 Mail is off by default. To queue real payslips, configure MAIL_ENABLED=true on the app and worker, MAIL_FROM and SMTP_URL (smtps://) on the worker. Run `npm run mail` to process queued messages. The worker attaches a plain text slip, refuses example.com, records sent or failed status, and only processes finalized periods. Test against a private mail sandbox before enabling delivery. An interruption between provider acceptance and database commit can produce a duplicate. Check provider logs before retrying.
+
+## Accessibility
+
+Profil saya → Aksesibilitas offers larger text and higher contrast, remembered on that device. Text sizes follow the browser's own setting, a skip link leads to the page content, and on phones secondary buttons show icons while keeping their names for screen readers.
 
 ## Verification
 
@@ -49,3 +53,7 @@ Back up the database, then run `psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f db
 ## Upgrading to deletion and automatic periods
 
 Back up the database, then run `psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f db/005_deletion.sql -f db/runtime.sql` once as migration owner before deploying this version. Fresh initialization already includes 005.
+
+## Upgrading to per-month amounts
+
+Apply 005 first if it is not applied yet. Back up the database, then run `psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f db/006_monthly.sql -f db/runtime.sql` once as migration owner before deploying this version. Fresh initialization already includes 006. Lembur and jasa layanan amounts saved on employees are moved into the current month. `db/runtime.sql` now covers the table 006 creates, so in the earlier upgrade steps run it only after all migrations are applied.

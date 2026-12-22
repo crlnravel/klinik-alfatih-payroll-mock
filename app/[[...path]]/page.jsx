@@ -3,8 +3,16 @@ import { notFound, redirect } from 'next/navigation'
 import { pool } from '../../lib/db.mjs'
 import { currentUser, cookieName, can } from '../../lib/auth.mjs'
 import { pages, load } from '../../lib/payroll.mjs'
+import { pageTitle } from '../../lib/navigation.mjs'
 import Dashboard from '../dashboard'
 export const dynamic = 'force-dynamic'
+export async function generateMetadata({ params }) {
+  const { path = [] } = await params
+  const detail = /^[0-9]+$/.test(path[1] || '')
+  const name =
+    path[0] === 'login' ? 'Masuk' : pageTitle(detail ? path[0] : path.join('/'))
+  return name ? { title: name + ' · Klinik Al Fatih' } : {}
+}
 export default async function Page({ params, searchParams }) {
   const { path = [] } = await params
   const user = await currentUser(pool, (await cookies()).get(cookieName)?.value)
@@ -21,6 +29,9 @@ export default async function Page({ params, searchParams }) {
   if (path[0] === 'boards') redirect('/' + home)
   if (path.join('/') === 'profile') redirect('/settings')
   if (path.join('/') === 'send') redirect('/payroll')
+  if (path.join('/') === 'menu') redirect('/' + home)
+  // Your own account is your profile.
+  if (path.join('/') === 'accounts/' + user.id) redirect('/settings')
   const detail =
     path.length === 2 &&
     ['accounts', 'employees'].includes(path[0]) &&

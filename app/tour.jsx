@@ -2,175 +2,62 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { parentPage } from '../lib/navigation.mjs'
+import Icon from './icons'
 
-// One tour per section, continuing across its tabs, five steps at most.
+// One tour of the monthly routine, from adding a person to reading the report.
 // A step lists [target, title, text] variants; the first one on screen wins.
-const step = (page, show, need) => ({ page, show, need })
-const primary = '.head .btn-primary, .empty-state .btn-primary'
-const tours = {
-  employees: [
-    step('employees', [
-      [
-        primary,
-        'Tambah karyawan',
-        'Isi identitas, jabatan, dan rekening. Gaji diisi setelahnya.',
-      ],
-    ]),
-    step('employees', [
-      [
-        '.head .import-open',
-        'Impor CSV',
-        'Untuk banyak karyawan: unduh templat, isi, lalu unggah sekaligus.',
-      ],
-    ]),
-    step('employees', [
-      [
-        '.toolbar',
-        'Cari dan saring',
-        'Cari lewat nama, kode, atau email. Saring menurut status dan jabatan.',
-      ],
-    ]),
-    step('employees', [
-      [
-        'tbody tr',
-        'Detail karyawan',
-        'Klik satu baris untuk melihat data dan gajinya.',
-      ],
-      [
-        '.empty-state',
-        'Daftar karyawan',
-        'Karyawan yang ditambahkan tampil di sini.',
-      ],
-    ]),
-    step('positions', [
-      [
-        primary,
-        'Jabatan',
-        'Tambah jabatan di tab ini. Setiap karyawan punya satu jabatan.',
-      ],
-    ]),
-  ],
-  payroll: [
-    step('payroll', [
-      [
-        '.period-context',
-        'Periode',
-        'Periode bulan ini dibuat otomatis dari data karyawan.',
-      ],
-    ]),
-    step(
-      'payroll',
-      [
-        [
-          '[data-tour=finalize]',
-          'Finalisasi',
-          'Periksa pratinjaunya, lalu kunci gaji bulan ini.',
-        ],
-        [
-          '[data-tour=send-all]',
-          'Kirim slip',
-          'Kirim slip yang belum terkirim lewat email.',
-        ],
-        ['.toolbar', 'Slip karyawan', 'Klik satu baris untuk melihat slipnya.'],
-        [
-          '.empty-state',
-          'Slip karyawan',
-          'Slip tiap karyawan aktif tampil di sini.',
-        ],
-      ],
-      'write',
-    ),
-    step('payroll/history', [
-      [
-        '.head .btn-primary',
-        'Riwayat gaji',
-        'Ringkasan tiap periode final. Atur rentang waktunya, lalu ekspor.',
-      ],
-      [
-        '.empty-state',
-        'Riwayat gaji',
-        'Periode yang sudah final tampil di sini.',
-      ],
-    ]),
-    step('payroll/settings', [
-      [
-        '.field:has([name=email_body])',
-        'Isi email',
-        'Teks pengantar slip. {{nama}}, {{bulan}}, dan {{tahun}} diisi otomatis.',
-      ],
-    ]),
-    step('payroll/settings', [
-      [
-        '[data-tour=preview]',
-        'Pratinjau',
-        'Lihat email dan slip sebelum disimpan.',
-      ],
-    ]),
-  ],
-  accounts: [
-    step('accounts', [
-      [
-        primary,
-        'Tambah akun',
-        'Beri karyawan akses masuk. Satu karyawan punya satu akun.',
-      ],
-    ]),
-    step('accounts', [
-      [
-        'tbody tr',
-        'Detail akun',
-        'Buka satu akun untuk mengubah peran, status, atau kata sandinya.',
-      ],
-    ]),
-    step('accounts/roles', [
-      [
-        'table.permissions thead',
-        'Peran & hak akses',
-        'Setiap kolom adalah satu peran. Centang izin yang boleh dipakainya.',
-      ],
-    ]),
-    step('accounts/roles', [
-      [
-        primary,
-        'Tambah peran',
-        'Buat peran baru kalau butuh gabungan izin yang berbeda.',
-      ],
-    ]),
-    step('accounts/activity', [
-      [
-        '.toolbar',
-        'Aktivitas akun',
-        'Lihat siapa yang masuk, keluar, atau mengubah akun.',
-      ],
-    ]),
-  ],
-  'employees/detail': [
-    step('employees/detail', [
-      ['.subnav', 'Data dan gaji', 'Gaji bulanan diisi di tab Gaji.'],
-    ]),
-    step('employees/detail', [
-      [primary, 'Simpan', 'Perubahan baru berlaku setelah disimpan.'],
-    ]),
-  ],
-  'accounts/detail': [
-    step('accounts/detail', [
-      [
-        '.action-group',
-        'Aksi',
-        'Peran, kata sandi, dan status akun diubah di sini.',
-      ],
-    ]),
-  ],
-  settings: [
-    step('settings', [
-      [
-        '.action-group',
-        'Kata sandi',
-        'Setelah diganti, Anda perlu masuk lagi.',
-      ],
-    ]),
-  ],
-}
+const step = (page, need, show) => ({ page, need, show })
+const main = [
+  step('employees', 'write', [
+    [
+      '.head .btn-primary, .empty-state .btn-primary',
+      'Tambah karyawan',
+      'Mulai di sini: isi identitas, jabatan, dan rekening.',
+    ],
+  ]),
+  step('employees', null, [
+    ['tbody tr', 'Gaji tetap', 'Klik karyawan, lalu isi tab Gaji.'],
+    [
+      '.empty-state',
+      'Gaji tetap',
+      'Setelah karyawan ditambahkan, isi gajinya di tab Gaji.',
+    ],
+  ]),
+  step('payroll', null, [
+    [
+      'tbody tr.editable',
+      'Lembur dan jasa layanan',
+      'Klik karyawan untuk mengisi angka bulan ini.',
+    ],
+    ['tbody tr', 'Slip gaji', 'Klik karyawan untuk melihat slipnya.'],
+    ['.empty-state', 'Slip gaji', 'Slip tiap karyawan aktif tampil di sini.'],
+  ]),
+  step('payroll', 'write', [
+    [
+      '[data-tour=finalize]',
+      'Finalisasi',
+      'Periksa pratinjaunya, lalu kunci gaji bulan ini.',
+    ],
+    [
+      '[data-tour=send-all]',
+      'Kirim slip',
+      'Kirim slip yang belum terkirim lewat email.',
+    ],
+    [
+      '.period-context',
+      'Finalisasi',
+      'Setelah angkanya benar, finalisasi mengunci gaji bulan itu.',
+    ],
+  ]),
+  step('payroll/history', null, [
+    [
+      '.head .btn-primary',
+      'Riwayat',
+      'Ringkasan bulan yang sudah final, bisa diekspor.',
+    ],
+    ['.empty-state', 'Riwayat', 'Bulan yang sudah final tampil di sini.'],
+  ]),
+]
 
 // Only the page itself; the tour's own buttons must never be a target.
 const find = (selector) =>
@@ -182,7 +69,7 @@ const find = (selector) =>
   )
 const visible = (selector) => !!find(selector)?.getClientRects().length
 
-// Kept outside React so a tour survives moving to the next tab.
+// Kept outside React so the tour survives moving to the next page.
 let running = null
 
 export default function Tour({ user, page, allowed }) {
@@ -213,20 +100,19 @@ export default function Tour({ user, page, allowed }) {
   }
 
   useEffect(() => {
-    const section =
-      page.endsWith('/detail') || page === 'settings' ? page : parentPage(page)
-    const key = `section-tour-2:${user.id}:${section}`
+    const key = `main-tour:${user.id}`
     function start(replay) {
-      const steps = (tours[section] || []).filter(
+      const steps = main.filter(
         (item) =>
-          allowed.includes(item.page.replace('/detail', '')) &&
+          allowed.includes(item.page) &&
           (!item.need ||
             user.role === 'SUPER_ADMIN' ||
             user.permissions.includes(item.need)),
       )
-      // Begin with the tab the person opened, then carry on to the others.
-      const from = steps.findIndex((item) => item.page === page)
-      if (from < 0 || document.querySelector('dialog[open]')) return
+      const first = steps[0]?.page
+      // It opens by itself only where the routine begins.
+      if (!first || (!replay && page !== first)) return
+      if (document.querySelector('dialog[open]')) return
       try {
         if (!replay && localStorage.getItem(key)) return
         // Marked on show, so leaving the page never brings it back.
@@ -234,11 +120,9 @@ export default function Tour({ user, page, allowed }) {
       } catch {
         if (!replay) return
       }
-      running = {
-        steps: [...steps.slice(from), ...steps.slice(0, from)],
-        index: 0,
-      }
-      show()
+      running = { steps, index: 0 }
+      if (page === first) show()
+      else router.push('/' + first)
     }
     let timer
     if (running?.steps[running.index]?.page === page) show()
@@ -323,7 +207,8 @@ export default function Tour({ user, page, allowed }) {
             disabled={current.moving}
             onClick={() => (last ? end() : advance())}
           >
-            {last ? 'Selesai' : 'Lanjut'}
+            <Icon name={last ? 'check' : 'next'} />
+            <span>{last ? 'Selesai' : 'Lanjut'}</span>
           </button>
         </div>
       </div>

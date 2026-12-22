@@ -25,7 +25,7 @@ body {
   --strong: #161718;
   --display: Outfit, sans-serif;
   font:
-    400 16px/1.4 Outfit,
+    400 1rem/1.4 Outfit,
     'Helvetica Neue',
     Arial,
     sans-serif;
@@ -57,7 +57,7 @@ summary,
   margin: auto;
 }
 header {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .bar,
 .brand,
@@ -79,7 +79,7 @@ nav a,
   min-height: 76px;
 }
 .brand {
-  font: 600 21px var(--display);
+  font: 600 1.3125rem var(--display);
   letter-spacing: -0.8px;
 }
 .brand i {
@@ -180,11 +180,11 @@ dd {
 }
 h1,
 h2 {
-  font: 450 32px/1.2 var(--display);
+  font: 450 2rem/1.2 var(--display);
   letter-spacing: -0.035em;
 }
 h2 {
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 500;
   letter-spacing: -0.02em;
 }
@@ -198,7 +198,7 @@ small,
 .mono,
 .empty {
   color: var(--quiet);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .crumb {
   margin-bottom: 10px;
@@ -217,7 +217,7 @@ small,
 }
 .btn {
   gap: 8px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -231,7 +231,7 @@ small,
 }
 .btn-sm {
   height: 36px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .btn-link {
   border-color: transparent;
@@ -283,10 +283,10 @@ small,
 }
 .stat span {
   color: var(--quiet);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .stat b {
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 500;
   letter-spacing: -0.035em;
 }
@@ -296,7 +296,7 @@ small,
 }
 .payroll .stat:last-child b {
   color: var(--strong);
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 .tablewrap {
   overflow: auto;
@@ -321,7 +321,7 @@ th {
   padding-right: 0;
 }
 .tablewrap th {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 400;
   color: var(--ink);
   padding-block: 12px;
@@ -331,7 +331,7 @@ th {
 }
 .tablewrap small {
   display: block;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .num,
 .main:has(.payroll) :is(td, th):not(:first-child),
@@ -343,7 +343,7 @@ th {
 }
 .record td:first-child {
   width: 34%;
-  font-size: 16px;
+  font-size: 1rem;
 }
 .record td {
   padding-block: 10px;
@@ -391,7 +391,7 @@ dd {
   text-align: center;
 }
 .badge {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -409,7 +409,7 @@ dd {
   grid-template-columns: minmax(0, 1fr);
 }
 .field label {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .field :is(.input, .select) {
@@ -476,18 +476,18 @@ textarea.input {
     padding: 20px;
   }
   .stat b {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   .payroll .stat:last-child b {
-    font-size: 26px;
+    font-size: 1.625rem;
   }
 }
 @media (max-width: 760px) {
   h1 {
-    font-size: 26px;
+    font-size: 1.625rem;
   }
   .brand {
-    font-size: 18px;
+    font-size: 1.125rem;
     gap: 7px;
   }
   .brand i {
@@ -499,7 +499,7 @@ textarea.input {
   }
   .bar button,
   summary {
-    font-size: 13px;
+    font-size: 0.8125rem;
     padding: 0 8px;
     line-height: 44px;
   }
@@ -521,10 +521,10 @@ textarea.input {
     gap: 14px;
   }
   .payroll .stat:last-child b {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .stat b {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .grid2,
   .main [style*='grid-template-columns:1fr 1fr'] {
@@ -543,7 +543,7 @@ textarea.input {
   td,
   th {
     padding: 8px 4px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .main:has(.record) thead {
     display: none;
@@ -571,13 +571,8 @@ textarea.input {
   .record td:nth-child(3) {
     grid-area: 1/2/3/3;
   }
-  .main:has(.payroll) .record td:nth-child(2),
-  .main:has(.payroll) .record td:nth-child(3) {
+  .main:has(.payroll) .record td.extra {
     display: none;
-  }
-  .main:has(.payroll) .record td:nth-child(4) {
-    grid-area: 1/2/3/3;
-    font-size: 14px;
   }
   .main:has(.record)
     :is(table, tbody, tr:not(.record, [hidden]), tr:not(.record) > td) {
@@ -607,20 +602,21 @@ textarea.input {
   font-weight: 600;
 }
 @media (max-width: 760px) {
-  .main:has(.payroll) .record td:nth-child(4):before {
+  .main:has(.payroll) .record td.net:before {
     content: 'Bersih';
     display: block;
     color: var(--quiet);
-    font-size: 11px;
+    font-size: 0.6875rem;
     text-align: right;
   }
-  .main:has(.payroll) .record td:nth-child(4) {
+  .main:has(.payroll) .record td.net {
+    font-size: 0.875rem;
     text-align: right !important;
   }
 }
 @media (max-width: 355px) {
   .brand {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .brand i {
     width: 16px;
@@ -717,7 +713,7 @@ textarea.input {
   background: #f1f3f4;
   color: #353a3d;
   padding: 4px 9px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 400;
 }
 .b-success,
@@ -756,10 +752,10 @@ textarea.input {
   padding: 7px 18px;
 }
 .bulk .clear {
-  font-size: 23px;
+  font-size: 1.4375rem;
   padding: 0 12px 2px 4px;
 }
-.bulk span,
+.bulk > span,
 .bulk .inspect {
   border-right: 1px solid #444;
   padding-right: 20px;
@@ -801,7 +797,7 @@ textarea.input {
   }
   .tabs button {
     padding: 7px 4px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     flex: auto;
   }
   .employees {
@@ -812,12 +808,12 @@ textarea.input {
     min-width: 0;
   }
   .employees .search {
-    font-size: 14px;
+    font-size: 0.875rem;
     min-width: 0;
   }
   .filter .select {
     max-width: 110px;
-    font-size: 14px;
+    font-size: 0.875rem;
     padding-right: 0;
   }
   .employees .record {
@@ -835,7 +831,7 @@ textarea.input {
   }
   .employees .record td:nth-child(2) {
     grid-area: 1/2;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .employees .record td:nth-child(3) {
     grid-area: 2/2;
@@ -845,15 +841,15 @@ textarea.input {
     grid-area: 1/3/3/4;
   }
   .badge {
-    font-size: 13px;
+    font-size: 0.8125rem;
     padding: 3px 5px;
   }
   .bulk:not([hidden]) {
-    font-size: 13px;
+    font-size: 0.8125rem;
     padding: 5px 10px;
   }
   .bulk button,
-  .bulk span,
+  .bulk > span,
   .bulk .inspect {
     padding: 10px 8px;
   }
@@ -866,7 +862,7 @@ textarea.input {
   }
   .stat b,
   .payroll .stat:last-child b {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .tablewrap :is(td, th):first-child {
     padding-left: 2px;
@@ -899,7 +895,7 @@ textarea.input {
   justify-content: space-between;
   gap: 12px;
   text-align: left;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .select:not(.filter .select):after {
   content: '';
@@ -939,7 +935,7 @@ textarea.input {
   border-radius: var(--radius-small);
   background: white;
   font: inherit;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: inherit;
   text-align: left;
 }
@@ -962,7 +958,7 @@ textarea.input {
 .account-input #rek {
   padding-right: 40px;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .account-input .copy-number {
   position: absolute;
@@ -999,7 +995,7 @@ textarea.input {
   color: white;
   white-space: nowrap;
   padding: 11px 18px;
-  font-size: 14px;
+  font-size: 0.875rem;
   z-index: 6;
 }
 .detail dd {
@@ -1012,7 +1008,7 @@ textarea.input {
 .detail .muted,
 .detail dt,
 .tablewrap small {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .main .section {
   align-content: start;
@@ -1021,7 +1017,7 @@ textarea.input {
   gap: 12px;
 }
 .tablewrap th {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .tablewrap .record td {
@@ -1034,7 +1030,7 @@ textarea.input {
   }
   .employee-form .section .tablewrap :is(th, td) {
     padding-inline: 5px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .employee-form .tablewrap .btn {
     padding-inline: 6px;
@@ -1072,7 +1068,7 @@ textarea.input {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .stat b {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .payroll .stat:last-child {
     margin: 0;
@@ -1088,7 +1084,7 @@ textarea.input {
     max-width: 100%;
   }
   .btn {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .main .section {
     padding: 16px !important;
@@ -1139,7 +1135,7 @@ textarea.input {
   }
   .stat b,
   .payroll .stat:last-child b {
-    font-size: 20px;
+    font-size: 1.25rem;
   }
 }
 @media (max-width: 760px) {
@@ -1153,7 +1149,7 @@ textarea.input {
   }
   .stat b,
   .payroll .stat:last-child b {
-    font-size: clamp(13px, 4vw, 18px);
+    font-size: clamp(0.8125rem, 4vw, 1.125rem);
   }
   .positions thead,
   .employee-form thead {
@@ -1174,11 +1170,11 @@ textarea.input {
     border: none;
     padding: 0;
     text-align: left;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   :is(.positions, .employee-form) .tablewrap td:first-child {
     font-weight: 500;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   :is(.positions, .employee-form) .tablewrap td:last-child {
     grid-area: 2/2;
@@ -1201,12 +1197,12 @@ textarea.input {
   }
   .positions .tablewrap .btn {
     padding-inline: 14px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .detail .muted,
   .detail dt,
   .tablewrap small {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .employees .detail dd {
     min-height: 36px;
@@ -1239,7 +1235,7 @@ textarea.input {
 .period-date {
   min-height: 36px;
   font:
-    500 16px/1.4 Outfit,
+    500 1rem/1.4 Outfit,
     sans-serif;
   color: #45494e;
 }
@@ -1269,7 +1265,7 @@ textarea.input {
   background: #f2f4f6;
 }
 .period-context .badge {
-  font-size: 13px;
+  font-size: 0.8125rem;
   padding: 3px 9px;
 }
 #period-links {
@@ -1292,7 +1288,7 @@ textarea.input {
   padding: 0 12px;
   text-decoration: none;
   border-radius: var(--radius-small);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 #period-links [aria-current]:after {
   content: '';
@@ -1336,7 +1332,7 @@ textarea.input {
   .period-trigger,
   .period-date {
     min-height: 44px;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .period-head ~ .toolbar .search-box {
     width: auto;
@@ -1365,7 +1361,7 @@ textarea.input {
 .dialog-actions .btn-primary {
   padding: 0 18px;
   height: 44px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 500;
   white-space: nowrap;
   border-radius: var(--radius-control);
@@ -1405,7 +1401,7 @@ textarea.input {
 .pager {
   justify-content: space-between;
   gap: 12px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .pages button {
   border: 0;
@@ -1453,7 +1449,7 @@ button:disabled {
   grid-template-columns: minmax(0, 1fr);
 }
 #import-dialog p {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--quiet);
   overflow-wrap: anywhere;
 }
@@ -1467,7 +1463,7 @@ button:disabled {
   padding: 14px;
   width: 100%;
   font: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 #import-dialog input::file-selector-button {
   border: none;
@@ -1506,7 +1502,7 @@ button:disabled {
   }
   .head .btn-primary,
   .dialog-actions .btn-primary {
-    font-size: 14px;
+    font-size: 0.875rem;
     padding: 0 12px;
   }
   .head .actions .btn:not(.btn-primary) {
@@ -1530,7 +1526,7 @@ button:disabled {
   }
   .pages button:first-child:after,
   .pages button:last-child:after {
-    font-size: 22px;
+    font-size: 1.375rem;
     content: '‹';
   }
   .pages button:last-child:after {
@@ -1538,21 +1534,6 @@ button:disabled {
   }
 }
 @media (max-width: 510px) {
-  .employees .head {
-    display: grid;
-    grid-template-columns: 1fr auto;
-  }
-  .employees .head .actions {
-    display: contents;
-  }
-  .employees .head .btn-primary {
-    grid-area: 1/2;
-  }
-  .employees .head .import-open {
-    grid-area: 2/2;
-    justify-self: end;
-    height: 36px;
-  }
   .period-head {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -1569,7 +1550,7 @@ button:disabled {
   }
   .period-head h1,
   .employees h1 {
-    font-size: clamp(20px, 6vw, 26px);
+    font-size: clamp(1.25rem, 6vw, 1.625rem);
   }
 }
 .employee-form .head,
@@ -1594,7 +1575,7 @@ button:disabled {
   }
   .employee-form .head h1,
   .slip-preview .head h1 {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
   #import-dialog {
     padding: 16px;
@@ -1638,7 +1619,7 @@ button:disabled {
 .editor .field,
 .picker {
   position: relative;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .picker .options {
   position: absolute;
@@ -1656,7 +1637,7 @@ button:disabled {
   white-space: nowrap;
 }
 .editor .input {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .editor textarea.input {
   height: auto;
@@ -1693,7 +1674,7 @@ dialog::backdrop {
 }
 .error {
   color: #ac3018;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .workspace .btn:disabled {
   opacity: 0.5;
@@ -1774,8 +1755,9 @@ dialog::backdrop {
   }
   .workspace.accounts tbody tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto 44px;
     gap: 6px 12px;
+    align-items: center;
     border-bottom: 1px solid var(--line);
     padding: 12px 0;
   }
@@ -1783,18 +1765,21 @@ dialog::backdrop {
     border: 0;
     min-width: 0;
     padding: 0;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .workspace.accounts tbody td:nth-child(2) {
     grid-area: 2/1;
     color: var(--quiet);
   }
   .workspace.accounts tbody td:nth-child(3) {
-    grid-area: 1/2;
+    grid-area: 1/2/3/3;
     text-align: right;
   }
+  .workspace.accounts tbody td:nth-child(4) {
+    grid-area: 1/3/3/4;
+  }
   .workspace.accounts tbody td:first-child {
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 500;
   }
   .workspace.accounts small {
@@ -1841,7 +1826,7 @@ dialog::backdrop {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: white;
   background: var(--ink);
@@ -1870,13 +1855,13 @@ body:has(#site-menu[open]) {
   gap: 12px;
   padding: 0 0 16px 10px;
   border-bottom: 1px solid var(--line);
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .menu-identity small {
   display: block;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 400;
   color: var(--quiet);
 }
@@ -1891,53 +1876,36 @@ body:has(#site-menu[open]) {
 .menu-groups section:not(.operational) + section {
   border-top: 1px solid var(--line);
 }
-:is(.menu-body, .menu-map) h2 {
-  font-size: 14px;
+.menu-body h2 {
+  font-size: 0.875rem;
   font-weight: 500;
   margin: 0 10px 6px;
   color: var(--quiet);
 }
-:is(.menu-body, .menu-map) a {
+.menu-body a {
   display: flex;
   align-items: center;
   min-height: 44px;
   text-decoration: none;
   border-radius: var(--radius-control);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 500;
   padding: 8px 10px;
 }
-:is(.menu-body, .menu-map) a:hover {
+.menu-body a:hover {
   background: var(--tint);
 }
 .menu-groups a[aria-current] {
   background: #eef0f2;
-}
-.menu-groups a[aria-current]:after {
-  content: '';
-  margin-left: auto;
-  background: currentColor;
-  border-radius: 50%;
-  width: 6px;
-  height: 6px;
+  font-weight: 600;
 }
 .signout {
   width: 100%;
   margin-top: 8px;
 }
-.menu-map {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-  gap: 20px;
-}
-.menu-map section {
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-}
 .activity .head p {
   margin: 6px 0 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--quiet);
 }
 @media (max-width: 920px) {
@@ -1980,7 +1948,7 @@ body:has(#site-menu[open]) {
     padding: 0;
     text-align: left;
     white-space: normal;
-    font-size: 14px;
+    font-size: 0.875rem;
     min-height: 0;
     height: auto;
   }
@@ -1989,7 +1957,7 @@ body:has(#site-menu[open]) {
   }
   .workspace.activity td:nth-child(2) {
     font-weight: 600;
-    font-size: 16px;
+    font-size: 1rem;
     grid-row: 1;
   }
   .activity td:nth-child(3):empty {
@@ -2031,7 +1999,6 @@ body:has(#site-menu[open]) {
     animation: dim 180ms ease-out;
   }
   .menu-groups a,
-  .menu-map a,
   .options button,
   .tabs button {
     transition:
@@ -2060,7 +2027,7 @@ body:has(#site-menu[open]) {
 }
 #account-popover .menu-identity {
   padding: 6px 10px 14px;
-  font-size: 16px;
+  font-size: 1rem;
 }
 @media (max-width: 920px) {
   .bar .avatar,
@@ -2078,7 +2045,7 @@ body:has(#site-menu[open]) {
 }
 .subnav {
   border-bottom: 1px solid var(--line);
-  font-size: 15px;
+  font-size: 0.9375rem;
   gap: 24px;
   max-width: 100%;
   overflow-x: auto;
@@ -2100,7 +2067,7 @@ body:has(#site-menu[open]) {
 .account-info dt,
 .crumbs {
   color: var(--quiet);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .account-info dd {
   margin: 4px 0 0;
@@ -2128,14 +2095,14 @@ body:has(#site-menu[open]) {
     grid-template-columns: 1fr;
   }
   .subnav {
-    font-size: 14px;
+    font-size: 0.875rem;
     gap: 16px;
   }
   .workspace.accounts .head {
     flex-wrap: wrap;
   }
   .workspace.accounts .head h1 {
-    font-size: 21px;
+    font-size: 1.3125rem;
   }
   .workspace.accounts .head .actions {
     margin-left: auto;
@@ -2248,7 +2215,7 @@ body:has(#site-menu[open]) {
 .info-group h2 {
   float: left;
   width: 100%;
-  font: 600 18px/1.4 var(--display);
+  font: 600 1.125rem/1.4 var(--display);
   letter-spacing: -0.4px;
   padding: 0;
   margin: 0 0 16px;
@@ -2263,7 +2230,7 @@ body:has(#site-menu[open]) {
   gap: 8px;
   align-self: end;
   min-height: 44px;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .employee-fields input[type='checkbox'] {
   width: 18px;
@@ -2298,7 +2265,7 @@ body:has(#site-menu[open]) {
   .crumbs li {
     gap: 7px;
     row-gap: 0;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .workspace:has(.crumbs) {
     gap: 12px;
@@ -2309,7 +2276,7 @@ body:has(#site-menu[open]) {
   }
   .employee-fields legend,
   .info-group h2 {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
 }
 .role-scroll {
@@ -2378,7 +2345,7 @@ body:has(#site-menu[open]) {
   justify-content: flex-end;
   flex-wrap: wrap;
 }
-.role-save span {
+.role-save > span {
   margin-right: auto;
 }
 
@@ -2403,7 +2370,7 @@ body:has(#site-menu[open]) {
   min-width: 174px;
 }
 .permissions tbody th:first-child {
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.4;
   padding: 14px 16px;
 }
@@ -2433,7 +2400,7 @@ body:has(#site-menu[open]) {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  font: 500 22px/1 var(--display);
+  font: 500 1.375rem/1 var(--display);
 }
 .role-axis button {
   background: white;
@@ -2446,7 +2413,7 @@ body:has(#site-menu[open]) {
 .role-name .role-help {
   width: 20px;
   height: 20px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   border: 1px solid #9ba1a6;
   border-radius: 50%;
   margin-left: 4px;
@@ -2471,7 +2438,7 @@ body:has(#site-menu[open]) {
   width: min(300px, calc(100vw - 20px));
   padding: 14px 16px;
   text-align: left;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.5;
   font-weight: 400;
 }
@@ -2520,11 +2487,11 @@ dialog:has(.remove-message) .btn-primary {
   padding: 0;
 }
 .change-list h3 {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
 }
 .change-list h4 {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--tone);
   font-weight: 600;
 }
@@ -2543,7 +2510,7 @@ dialog:has(.remove-message) .btn-primary {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.45;
   margin-top: 8px;
 }
@@ -2556,11 +2523,11 @@ dialog:has(.remove-message) .btn-primary {
   border-radius: 50%;
   background: var(--fill);
   color: var(--tone);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 500;
 }
 .impact {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--quiet);
 }
 @media (max-width: 760px) {
@@ -2573,11 +2540,11 @@ dialog:has(.remove-message) .btn-primary {
   }
   .permissions tbody th:first-child,
   .permissions thead th:first-child {
-    font-size: 14px;
+    font-size: 0.875rem;
     padding: 10px;
   }
   .permissions thead th {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .workspace:has(.permissions) .head {
     flex-wrap: wrap;
@@ -2591,9 +2558,9 @@ dialog:has(.remove-message) .btn-primary {
   .role-save {
     gap: 6px;
   }
-  .role-save span {
+  .role-save > span {
     width: 100%;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }
 .role-save {
@@ -2604,7 +2571,7 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
 }
 @media (max-width: 360px) {
   .workspace:has(.permissions) .subnav {
-    font-size: 13px;
+    font-size: 0.8125rem;
     gap: 10px;
   }
 }
@@ -2647,7 +2614,7 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
   background: var(--panel);
   color: inherit;
   font: inherit;
-  font-size: 15px;
+  font-size: 0.9375rem;
   white-space: nowrap;
 }
 .filter-trigger:hover,
@@ -2663,7 +2630,7 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
   border-radius: var(--radius-small);
   background: var(--ink);
   color: white;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 20px;
   text-align: center;
 }
@@ -2698,7 +2665,7 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
   min-height: 42px;
   padding: 6px 10px;
   border-radius: var(--radius-small);
-  font-size: 15px;
+  font-size: 0.9375rem;
   cursor: pointer;
 }
 .filter-options label:hover {
@@ -2723,7 +2690,7 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
 .filter-options p {
   padding: 10px;
   color: var(--quiet);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .filter-clear {
   width: 100%;
@@ -2735,7 +2702,7 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
   background: none;
   color: var(--quiet);
   font: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   text-align: left;
 }
 .filter-clear:hover {
@@ -2767,7 +2734,7 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
   color: #9aa0a6;
 }
 .empty-state p {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 500;
 }
 
@@ -2814,12 +2781,12 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
   outline: none;
 }
 .tour h2 {
-  font-size: 17px;
+  font-size: 1.0625rem;
   margin-bottom: 4px;
 }
 .tour p {
   color: var(--quiet);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 .tour-foot {
@@ -2827,10 +2794,10 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
   align-items: center;
   gap: 6px;
 }
-.tour-foot span {
+.tour-foot > span {
   margin-right: auto;
   color: var(--quiet);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 .replay-tour {
@@ -2857,7 +2824,7 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
   flex-wrap: wrap;
   gap: 8px;
   margin: 4px 0 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -2871,7 +2838,7 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
   overflow-wrap: anywhere;
 }
 .mail-off {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--quiet);
 }
 
@@ -2940,7 +2907,7 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
   padding: 4px 10px;
   border-radius: var(--radius-small);
   background: var(--tint);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .linked {
   font-weight: 500;
@@ -2951,7 +2918,7 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
   display: flex;
   align-items: center;
   min-height: 44px;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .slip-fields:not([hidden]) {
   display: grid;
@@ -2983,7 +2950,7 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
   .main:has(.payroll) .record td:first-child {
     grid-area: 1/1;
   }
-  .main:has(.payroll) .record td:nth-child(4) {
+  .main:has(.payroll) .record td.net {
     grid-area: 1/2;
   }
   .main:has(.payroll) .record td:last-child {
@@ -3027,7 +2994,7 @@ dialog:has(.mail-preview) .dialog-actions {
 .mail-preview dt,
 .mail-preview dd {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .mail-preview p {
   padding-top: 14px;
@@ -3040,13 +3007,13 @@ dialog:has(.mail-preview) .dialog-actions {
   background: var(--tint);
 }
 .mail-file b {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
 }
 .mail-file pre {
   margin: 8px 0 0;
   font:
-    13px/1.7 ui-monospace,
+    0.8125rem/1.7 ui-monospace,
     Menlo,
     monospace;
   white-space: pre-wrap;
@@ -3078,10 +3045,142 @@ dialog:has(.mail-preview) .dialog-actions {
     gap: 12px;
     padding: 3px 0;
     border: 0;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .history .tablewrap td:not(:first-child):before {
     content: attr(data-label);
     color: var(--quiet);
   }
+}
+
+/* Buttons: an icon beside every label; on a phone only the main one keeps words. */
+.btn > svg {
+  flex: none;
+}
+@media (max-width: 760px) {
+  .btn:not(.btn-primary, .btn-link, .menu-body .btn):has(> svg + span) {
+    position: relative;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    flex: none;
+  }
+  .btn:not(.btn-primary, .btn-link, .menu-body .btn) > svg + span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Tabs share the width equally on a phone. */
+@media (max-width: 640px) {
+  .subnav {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0;
+    white-space: normal;
+  }
+  .subnav a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 4px;
+    text-align: center;
+  }
+}
+
+/* Your own record */
+.mine {
+  background: #f0f3f6;
+}
+.you {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+.tablewrap tr.mine > td:first-child {
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
+}
+.tablewrap tr.mine > td:last-child {
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+}
+@media (max-width: 760px) {
+  .tablewrap tr.mine.record,
+  .tablewrap tr.mine.person-row {
+    padding-inline: 10px;
+    border-radius: var(--radius-control);
+  }
+  .tablewrap tr.mine > td:first-child {
+    padding-left: 0;
+  }
+}
+
+/* Accessibility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 10;
+  padding: 10px 16px;
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 500;
+}
+main:focus {
+  outline: none;
+}
+.switches > div {
+  clear: both;
+}
+.switches label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.switches input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+@media (min-width: 950px) {
+  .switches > div {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: 360px;
+  }
+}
+html[data-text] {
+  font-size: 118.75%;
+}
+html[data-contrast] body {
+  --quiet: #26292c;
+  --line: #80868d;
+}
+html[data-contrast] main a:not(.btn, .subnav a) {
+  text-decoration: underline;
 }

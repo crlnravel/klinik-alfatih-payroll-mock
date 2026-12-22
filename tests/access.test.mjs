@@ -28,6 +28,7 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
     '003_employee_accounts',
     '004_roles',
     '005_deletion',
+    '006_monthly',
   ])
     await sql.query(await readFile('db/' + file + '.sql', 'utf8'))
   const password = randomBytes(16).toString('hex')
@@ -246,6 +247,9 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
       const salary = await (await get('/employees/1?tab=gaji', owner)).text()
       assert.match(salary, /Pendapatan/)
       assert.doesNotMatch(salary, /Rekening bank/)
+      assert.match(salary, /name="component-1"/)
+      // Lembur is entered per month on Slip gaji, not on the employee.
+      assert.doesNotMatch(salary, /name="component-4"/)
       assert.match(detail, /Jejak navigasi/)
       assert.match(detail, /Identitas dan kontak/)
       assert.match(detail, /Kepegawaian/)
@@ -275,9 +279,12 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
     'account activity is separate and restricted to owners',
     async () => {
       assert.equal((await get('/accounts/activity')).status, 307)
-      for (const cookie of [view, manage]) {
+      for (const [cookie, other] of [
+        [view, admin.id],
+        [manage, viewer.id],
+      ]) {
         assert.match(
-          await (await get('/accounts/' + viewer.id, cookie)).text(),
+          await (await get('/accounts/' + other, cookie)).text(),
           /Akses ditolak/,
         )
         const html = await (await get('/accounts/activity', cookie)).text()
@@ -354,6 +361,7 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
         'employee-delete',
         'account-delete',
         'salary',
+        'adjust',
         'settings',
         'finalize',
         'send',
@@ -403,19 +411,34 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
         (
           await sql.query(
             `SELECT count(DISTINCT e.id)::int AS count,sum(CASE WHEN s.type='EARNING' THEN c.amount ELSE -c.amount END)::int AS net
-            FROM employees e LEFT JOIN employee_components c ON c.employee_id=e.id
+            FROM employees e LEFT JOIN (
+              SELECT employee_id,component_id,amount FROM employee_components
+              UNION ALL SELECT employee_id,component_id,amount FROM monthly_amounts
+              WHERE period_year=${now.year} AND period_month=${now.month}
+            ) c ON c.employee_id=e.id
             LEFT JOIN salary_components s ON s.id=c.component_id WHERE e.is_active`,
           )
         ).rows[0]
       const open = await (await get('/payroll', manage)).text()
       assert.match(open, /Belum final/)
-      const stored = (
-        await sql.query(
-          'SELECT component_id,amount FROM employee_components WHERE employee_id=2',
+      const amountsFrom = async (query) =>
+        Object.fromEntries(
+          (await sql.query(query)).rows.map((r) => [
+            r.component_id,
+            String(r.amount),
+          ]),
         )
-      ).rows
+      const fixed = await amountsFrom(
+        'SELECT component_id,amount FROM employee_components WHERE employee_id=2',
+      )
+      const extra = await amountsFrom(
+        `SELECT component_id,amount FROM monthly_amounts WHERE employee_id=2 AND period_year=${now.year} AND period_month=${now.month}`,
+      )
       const salary = (amounts) => send('salary', { id: '2', amounts }, manage)
+      const adjust = (amounts, period = key) =>
+        send('adjust', { period, id: '2', amounts }, manage)
       assert.equal((await salary({})).status, 200)
+      assert.equal((await adjust({})).status, 200)
       const blocked = await send(
         'finalize',
         { period: key, ...(await totals()) },
@@ -423,15 +446,19 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
       )
       assert.equal(blocked.status, 400)
       assert.match((await blocked.json()).error, /Periksa gaji: /)
-      assert.equal(
-        (
-          await salary(
-            Object.fromEntries(
-              stored.map((r) => [r.component_id, String(r.amount)]),
-            ),
-          )
-        ).status,
-        200,
+      assert.equal((await salary(fixed)).status, 200)
+      // Each kind of amount is accepted only in its own place.
+      assert.equal((await salary({ 4: '1000' })).status, 400)
+      assert.equal((await adjust({ 1: '1000' })).status, 400)
+      assert.equal((await adjust({ 4: '-1' })).status, 400)
+      assert.equal((await adjust({}, '2020-01')).status, 409)
+      assert.equal((await adjust({ ...extra, 4: '125000' })).status, 200)
+      // Another month's lembur never reaches this month.
+      const before = new Date(Date.UTC(now.year, now.month - 2))
+      await sql.query(
+        `INSERT INTO monthly_amounts VALUES ($1,$2,2,4,9000000)
+        ON CONFLICT (period_year,period_month,employee_id,component_id) DO UPDATE SET amount=9000000`,
+        [before.getUTCFullYear(), before.getUTCMonth() + 1],
       )
       const expected = await totals()
       assert.equal(expected.count, 26)
@@ -449,6 +476,17 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
         200,
       )
       assert.equal((await finalize({ period: key, ...expected })).status, 409)
+      assert.equal((await adjust({ 4: '1' })).status, 409)
+      assert.equal(
+        (
+          await sql.query(
+            `SELECT i.amount::int AS amount FROM payroll_items i JOIN payrolls p ON p.id=i.payroll_id
+            JOIN payroll_periods t ON t.id=p.period_id
+            WHERE p.employee_id=2 AND i.component_id=4 AND t.id IN (${same})`,
+          )
+        ).rows[0].amount,
+        125000,
+      )
       const {
         rows: [locked],
       } = await sql.query(
@@ -485,6 +523,20 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
       assert.match(await (await get('/employees', manage)).text(), /001001/)
     },
   )
+  await t.test('redirects and page titles', async () => {
+    const to = async (path) => {
+      const r = await get(path, owner)
+      assert.equal(r.status, 307, path)
+      return r.headers.get('location')
+    }
+    // Your own account is your profile, and there is no menu page.
+    assert.equal(await to('/accounts/1'), '/settings')
+    assert.equal(await to('/menu'), '/employees')
+    assert.match(
+      await (await get('/employees', owner)).text(),
+      /<title>Daftar karyawan · Klinik Al Fatih<\/title>/,
+    )
+  })
   await t.test('account validation, settings and expiry', async () => {
     const invalid = { ...viewer, role: 'UNKNOWN' }
     assert.equal((await send('accounts', invalid, owner)).status, 400)
