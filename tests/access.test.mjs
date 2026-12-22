@@ -21,7 +21,12 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
     await sql.end()
   })
   await sql.query('SET search_path TO ' + schema)
-  for (const file of ['schema', '002_access', 'seed_dummy'])
+  for (const file of [
+    'schema',
+    '002_access',
+    'seed_dummy',
+    '003_employee_accounts',
+  ])
     await sql.query(await readFile('db/' + file + '.sql', 'utf8'))
   const password = randomBytes(16).toString('hex')
   await sql.query('UPDATE users SET password_hash=$1', [
@@ -73,6 +78,7 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
   const owner = await login('admin@example.com')
   const user = (role, name) => ({
     name,
+    employee_id: { viewer: '1', manager: '2', second: '3' }[name] || '4',
     email: name + '@example.com',
     password,
     role,
@@ -88,6 +94,39 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
     ).rows[0].id
     delete person.password
   }
+  await t.test(
+    'every account has a unique employee and details are private',
+    async () => {
+      const candidate = user('ADMIN', 'new')
+      for (const [employee_id, expected] of [
+        [null, 400],
+        ['99999', 400],
+        ['1', 409],
+      ])
+        assert.equal(
+          (await send('accounts', { ...candidate, employee_id }, owner)).status,
+          expected,
+        )
+      assert.equal(
+        (await sql.query('select count(*) from employees where is_active'))
+          .rows[0].count,
+        '26',
+      )
+      await assert.rejects(
+        sql.query('update users set employee_id=null where id=1'),
+        { code: '23502' },
+      )
+      await assert.rejects(
+        sql.query('update users set employee_id=1 where id=1'),
+        { code: '23505' },
+      )
+      assert.match(
+        await (await get('/accounts/' + viewer.id, owner)).text(),
+        /KAF-001/,
+      )
+      assert.equal((await get('/accounts/99999', owner)).status, 404)
+    },
+  )
   const view = await login(viewer.email),
     manage = await login(admin.email)
   await t.test(
@@ -95,6 +134,10 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
     async () => {
       assert.equal((await get('/accounts/activity')).status, 307)
       for (const cookie of [view, manage]) {
+        assert.match(
+          await (await get('/accounts/' + viewer.id, cookie)).text(),
+          /Akses ditolak/,
+        )
         const html = await (await get('/accounts/activity', cookie)).text()
         assert.match(html, /Akses ditolak/)
         assert.doesNotMatch(html, /CREATE|manager@example/)
@@ -106,6 +149,34 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
       assert.doesNotMatch(
         await (await get('/accounts', owner)).text(),
         /Akun dibuat|CREATE/,
+      )
+    },
+  )
+  await t.test(
+    'profile and operational settings are separate, logs are paginated',
+    async () => {
+      for (const cookie of [owner, manage, view]) {
+        const profile = await (await get('/settings', cookie)).text()
+        assert.match(profile, /Ubah kata sandi/)
+        assert.doesNotMatch(profile, /email_body|Subjek email/)
+      }
+      assert.match(
+        await (await get('/payroll/settings', view)).text(),
+        /Akses ditolak/,
+      )
+      await sql.query(
+        "insert into audit_logs(user_id,action,entity_type,entity_id) select 1,'LOGIN','user',1 from generate_series(1,105)",
+      )
+      const last = await (
+        await get('/accounts/activity?action=LOGIN&page=11', owner)
+      ).text()
+      assert.match(last, /101/)
+      assert.match(last, /Sebelumnya/)
+      assert.match(
+        await (
+          await get('/accounts/activity?q=manager&action=CREATE', owner)
+        ).text(),
+        /Akun dibuat/,
       )
     },
   )
@@ -149,7 +220,7 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
         '/accounts',
         '/send',
         '/positions',
-        '/settings',
+        '/payroll/settings',
         '/assets/sample.js',
         '/boards/employees.html',
         '/db/seed_dummy.sql',
@@ -248,7 +319,10 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
       email_subject: 'Slip',
     }
     assert.equal((await send('settings', payload, owner)).status, 200)
-    assert.match(await (await get('/settings', owner)).text(), /Director/)
+    assert.match(
+      await (await get('/payroll/settings', owner)).text(),
+      /Director/,
+    )
   })
   await t.test('session invalidation, account status and reset', async () => {
     assert.equal(
@@ -294,6 +368,7 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
         id: '1',
         email: 'admin@example.com',
         name: 'Owner',
+        employee_id: '27',
         role: 'SUPER_ADMIN',
         active: false,
       }

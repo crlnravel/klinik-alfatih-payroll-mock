@@ -87,7 +87,7 @@ export default function Payroll({ sending, data, editable }) {
             Buat periode baru
           </button>
         )}
-        {editable && draft && (
+        {editable && !sending && draft && (
           <button
             className="btn btn-primary"
             onClick={() => setAction('final')}
@@ -95,7 +95,7 @@ export default function Payroll({ sending, data, editable }) {
             Finalisasi periode
           </button>
         )}
-        {sending && selected && (
+        {sending && selected && !draft && (
           <button
             className="btn btn-primary"
             disabled={!count('READY')}
@@ -105,7 +105,12 @@ export default function Payroll({ sending, data, editable }) {
           </button>
         )}
       </Head>
-      {!selected ? (
+      {sending && draft ? (
+        <p>
+          Slip tersedia setelah periode difinalisasi.{' '}
+          <a href={'/payroll?period=' + selected.id}>Lihat daftar gaji</a>
+        </p>
+      ) : !selected ? (
         <p>Belum ada periode.</p>
       ) : (
         <>

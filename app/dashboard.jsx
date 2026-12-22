@@ -13,7 +13,7 @@ import {
 import Directory from './directory'
 import Payroll from './payroll'
 
-import Header, { Sections } from './navigation'
+import Header, { Sections, Subnav } from './navigation'
 
 const eventLabels = {
   LOGIN: 'Masuk',
@@ -22,38 +22,40 @@ const eventLabels = {
   UPDATE: 'Akun diubah',
   PASSWORD_CHANGE: 'Kata sandi diubah',
 }
-function Activity({ events }) {
-  const [term, search] = useState('')
-  const [action, select] = useState('')
-  const matches = events.filter(
-    (e) =>
-      (!action || e.action === action) &&
-      [e.actor, e.target]
-        .join(' ')
-        .toLowerCase()
-        .includes(term.trim().toLowerCase()),
-  )
+function Activity({ data }) {
+  const [term, search] = useState(data.q)
+  function filter(page = 1, action = data.action) {
+    location.assign(
+      '/accounts/activity?' + new URLSearchParams({ q: term, action, page }),
+    )
+  }
   return (
     <>
-      <Head
-        title="Aktivitas akun"
-        context={<p>{events.length} aktivitas terakhir · Waktu dalam WIB</p>}
-      />
-      <div className="toolbar">
-        <Search value={term} set={search} placeholder="Cari nama" />
+      <Head title="Aktivitas akun" />
+      <form
+        className="toolbar"
+        onSubmit={(e) => {
+          e.preventDefault()
+          filter()
+        }}
+      >
+        <div className="activity-search">
+          <Search value={term} set={search} placeholder="Cari nama" />
+          <button className="btn">Cari</button>
+        </div>
         <Pick
           compact
           label="Aktivitas"
           choices={{ '': 'Semua aktivitas', ...eventLabels }}
-          value={action}
-          onChange={select}
+          value={data.action}
+          onChange={(action) => filter(1, action)}
         />
-      </div>
+      </form>
       <List
-        key={term + action}
-        items={matches}
+        items={data.events}
+        pagination={{ total: data.total, current: data.current, go: filter }}
         unit="aktivitas"
-        headers={['Waktu', 'Aktivitas', 'Oleh']}
+        headers={['Waktu (WIB)', 'Aktivitas', 'Oleh']}
         render={(e) => (
           <tr key={e.id}>
             <td>{e.time}</td>
@@ -75,57 +77,106 @@ function Accounts({ user, data }) {
   const people = data.people.filter(
     (p) =>
       (!role || p.role === role) &&
-      [p.name, p.email].join(' ').toLowerCase().includes(term.toLowerCase()),
+      [p.name, p.email, p.employee_code, p.full_name]
+        .join(' ')
+        .toLowerCase()
+        .includes(term.toLowerCase()),
+  )
+  const account = data.people[0]
+  const options = Object.fromEntries(
+    data.choices.map((e) => [e.id, e.full_name + ' · ' + e.employee_code]),
   )
   return (
     <>
-      <Head title="Akun">
-        <button
-          className="btn btn-primary"
-          onClick={() => edit({ role: 'VIEWER', is_active: true })}
-        >
-          Tambah akun
-        </button>
-      </Head>
-      <div className="toolbar">
-        <Search value={term} set={search} />
-        <Pick
-          compact
-          label="Peran"
-          value={role}
-          choices={{ '': 'Semua peran', ...roleNames }}
-          onChange={select}
-        />
-      </div>
-      <List
-        items={people}
-        key={term + role}
-        unit="akun"
-        headers={['Nama', 'Peran', 'Status', '']}
-        render={(p) => (
-          <tr key={p.id}>
-            <td>
-              {p.name}
-              <small>{p.email}</small>
-            </td>
-            <td>{roleNames[p.role]}</td>
-            <td>
-              <span className={'badge ' + (p.is_active ? 'b-success' : '')}>
-                {p.is_active ? 'Aktif' : 'Nonaktif'}
-              </span>
-            </td>
-            <td className="num">
-              {p.id === user.id ? (
-                <a href="/profile">Profil saya</a>
-              ) : (
-                <button className="btn btn-sm" onClick={() => edit(p)}>
-                  Ubah
-                </button>
-              )}
-            </td>
-          </tr>
-        )}
-      />
+      {data.detail ? (
+        <>
+          <a className="back-link" href="/accounts">
+            ← Semua akun
+          </a>
+          <Head title={account.name}>
+            {account.id === user.id ? (
+              <a className="btn btn-primary" href="/settings">
+                Pengaturan profil
+              </a>
+            ) : (
+              <button className="btn btn-primary" onClick={() => edit(account)}>
+                Ubah akun
+              </button>
+            )}
+          </Head>
+          <dl className="account-info">
+            {Object.entries({
+              'Email masuk': account.email,
+              Peran: roleNames[account.role],
+              'Status akun': account.is_active ? 'Aktif' : 'Nonaktif',
+              Karyawan: account.full_name + ' · ' + account.employee_code,
+              Jabatan: account.job,
+              'Status karyawan': account.employed ? 'Aktif' : 'Nonaktif',
+              'Tanggal dibuat': account.created,
+              'Terakhir masuk (WIB)': account.last_login || 'Belum pernah',
+            }).map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      ) : (
+        <>
+          <Head title="Daftar akun">
+            <button
+              className="btn btn-primary"
+              disabled={!data.choices.length}
+              onClick={() =>
+                edit({ role: 'VIEWER', is_active: true, employee_id: '' })
+              }
+            >
+              Tambah akun
+            </button>
+          </Head>
+          {!data.choices.length && (
+            <p>Semua karyawan aktif sudah memiliki akun.</p>
+          )}
+          <div className="toolbar">
+            <Search value={term} set={search} />
+            <Pick
+              compact
+              label="Peran"
+              value={role}
+              choices={{ '': 'Semua peran', ...roleNames }}
+              onChange={select}
+            />
+          </div>
+          <List
+            items={people}
+            key={term + role}
+            unit="akun"
+            headers={['Nama', 'Peran', 'Status', '']}
+            render={(p) => (
+              <tr key={p.id}>
+                <td>
+                  <a className="account-name" href={'/accounts/' + p.id}>
+                    {p.name}
+                  </a>
+                  <small>{p.email}</small>
+                </td>
+                <td>{roleNames[p.role]}</td>
+                <td>
+                  <span className={'badge ' + (p.is_active ? 'b-success' : '')}>
+                    {p.is_active ? 'Aktif' : 'Nonaktif'}
+                  </span>
+                </td>
+                <td className="num">
+                  <a className="btn btn-sm" href={'/accounts/' + p.id}>
+                    Detail
+                  </a>
+                </td>
+              </tr>
+            )}
+          />
+        </>
+      )}
       {editing && (
         <Form
           title={editing.id ? 'Ubah akun' : 'Tambah akun'}
@@ -135,10 +186,21 @@ function Accounts({ user, data }) {
             await post('accounts', { ...f, id: editing.id, active: !!f.active })
           }}
         >
+          <Pick
+            name="employee_id"
+            label="Karyawan"
+            choices={{ '': 'Pilih karyawan', ...options }}
+            value={editing.employee_id}
+            onChange={(employee_id) => edit({ ...editing, employee_id })}
+          />
           <Input
+            key={editing.id || editing.employee_id}
             name="name"
-            label="Nama"
-            initial={editing.name}
+            label="Nama tampilan"
+            initial={
+              editing.name ||
+              data.choices.find((e) => e.id === editing.employee_id)?.full_name
+            }
             maxLength={100}
           />
           <Input
@@ -218,7 +280,7 @@ function Settings({ data }) {
         }
       }}
     >
-      <Head title="Pengaturan">
+      <Head title="Pengaturan slip gaji">
         <button className="btn btn-primary">Simpan</button>
       </Head>
       {error && <p role="status">{error}</p>}
@@ -292,25 +354,36 @@ export default function Dashboard({ user, page, data, allowed }) {
           'main workspace ' + (page === 'accounts/activity' ? 'activity' : page)
         }
       >
-        {page === 'accounts/activity' && <Activity events={data.events} />}
+        {!data.detail && (
+          <Subnav
+            page={page}
+            allowed={allowed}
+            period={data.selected?.id || data.period}
+          />
+        )}
+        {page === 'accounts/activity' && <Activity data={data} />}
         {page === 'accounts' && <Accounts user={user} data={data} />}
-        {page === 'settings' && <Settings data={data} />}
+        {page === 'payroll/settings' && <Settings data={data} />}
         {page === 'menu' && (
           <>
             <h1>Menu utama</h1>
             <Sections page={page} allowed={allowed} />
           </>
         )}
-        {page === 'profile' && (
+        {page === 'settings' && (
           <>
             <Head
-              title={user.name}
+              title="Pengaturan profil"
               context={
                 <p>
-                  {user.email} · {roleNames[user.role]}
+                  {user.name} · {user.email} · {roleNames[user.role]}
                 </p>
               }
             />
+            <div className="my-employee">
+              {data.profile.full_name} · {data.profile.employee_code}
+              <small>{data.profile.job}</small>
+            </div>
             <Form
               title="Ubah kata sandi"
               submit="Simpan dan keluar"

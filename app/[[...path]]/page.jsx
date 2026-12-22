@@ -15,7 +15,12 @@ export default async function Page({ params, searchParams }) {
   const home = can(user, 'directory') ? 'employees' : 'payroll'
   if (!path.length || path[0] === 'login') redirect('/' + home)
   if (path[0] === 'boards') redirect('/' + home)
-  const page = path.join('/')
+  if (path.join('/') === 'profile') redirect('/settings')
+  const detail =
+    path.length === 2 &&
+    path[0] === 'accounts' &&
+    /^[1-9][0-9]{0,17}$/.test(path[1])
+  const page = detail ? 'accounts' : path.join('/')
   if (!Object.hasOwn(pages, page)) notFound()
   if (!can(user, pages[page]))
     return (
@@ -24,7 +29,16 @@ export default async function Page({ params, searchParams }) {
         <a href="/">Kembali</a>
       </main>
     )
-  const data = await load(pool, user, page, (await searchParams).period)
+  const query = await searchParams
+  const data = await load(
+    pool,
+    user,
+    page,
+    query.period,
+    detail ? path[1] : null,
+    query,
+  )
+  if (detail && !data.people.length) notFound()
   return (
     <Dashboard
       page={page}

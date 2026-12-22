@@ -23,6 +23,7 @@ try {
         [owner, hash],
       )
     }
+    await db.query(await readFile('db/003_employee_accounts.sql', 'utf8'))
   })
   console.log('Account database initialized.')
 } finally {

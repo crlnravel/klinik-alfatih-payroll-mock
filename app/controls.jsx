@@ -214,13 +214,15 @@ export function Head({ title, children, context }) {
     </div>
   )
 }
-export function List({ items, headers, render, unit }) {
+export function List({ items, headers, render, unit, pagination }) {
   const [page, setPage] = useState(1)
-  const pages = Math.ceil(items.length / 10)
-  const current = Math.min(pages, page) || 1
+  const total = pagination?.total ?? items.length
+  const pages = Math.ceil(total / 10)
+  const current = pagination?.current ?? (Math.min(pages, page) || 1)
   const start = (current - 1) * 10
   const ref = useRef(null)
   function go(n) {
+    if (pagination) return pagination.go(n)
     setPage(n)
     ref.current.scrollIntoView({ block: 'start' })
   }
@@ -236,30 +238,33 @@ export function List({ items, headers, render, unit }) {
               ))}
             </tr>
           </thead>
-          <tbody>{items.slice(start, start + 10).map(render)}</tbody>
+          <tbody>
+            {(pagination ? items : items.slice(start, start + 10)).map(render)}
+          </tbody>
         </table>
       </div>
       <div className="pager">
         <span>
-          {start + 1}–{Math.min(items.length, start + 10)} dari {items.length}{' '}
-          {unit}
+          {start + 1}–{Math.min(total, start + 10)} dari {total} {unit}
         </span>
         {pages > 1 && (
           <div className="pages">
             <button disabled={current === 1} onClick={() => go(current - 1)}>
               Sebelumnya
             </button>
-            {Array.from({ length: pages }, (_, i) => i + 1).map((n) =>
-              n === 1 || n === pages || Math.abs(n - current) <= 1 ? (
-                <button
-                  key={n}
-                  aria-current={current === n ? 'page' : undefined}
-                  onClick={() => go(n)}
-                >
-                  {n}
-                </button>
-              ) : null,
-            )}
+            {[...new Set([1, current - 1, current, current + 1, pages])]
+              .filter((n) => n >= 1 && n <= pages)
+              .map((n) =>
+                n === 1 || n === pages || Math.abs(n - current) <= 1 ? (
+                  <button
+                    key={n}
+                    aria-current={current === n ? 'page' : undefined}
+                    onClick={() => go(n)}
+                  >
+                    {n}
+                  </button>
+                ) : null,
+              )}
             <button
               disabled={current === pages}
               onClick={() => go(current + 1)}

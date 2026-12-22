@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { navigation } from '../lib/navigation.mjs'
+import { navigation, groups, parentPage } from '../lib/navigation.mjs'
 import { post, roleNames } from './controls'
 
 function destination(page, [key, label]) {
@@ -14,15 +14,17 @@ function destination(page, [key, label]) {
   )
 }
 
-export function Sections({ allowed, page, drawer = false }) {
+export function Sections({ allowed, page, drawer = false, personal = false }) {
   return (
     <div className={drawer ? 'menu-groups' : 'menu-map'}>
-      {navigation(allowed).map(({ title, links, shortcuts }) => (
-        <section key={title} className={shortcuts ? 'operational' : ''}>
-          <h2>{title}</h2>
-          {links.map((link) => destination(page, link))}
-        </section>
-      ))}
+      {navigation(allowed)
+        .filter((g) => !personal || !g.shortcuts)
+        .map(({ title, links, shortcuts }) => (
+          <section key={title} className={shortcuts ? 'operational' : ''}>
+            <h2>{title}</h2>
+            {links.map((link) => destination(page, link))}
+          </section>
+        ))}
     </div>
   )
 }
@@ -35,7 +37,7 @@ export default function Header({ allowed, page, user }) {
       .map((word) => Array.from(word)[0])
       .join('')
       .toUpperCase() || '?'
-  const content = (
+  const content = (personal) => (
     <div className="menu-body">
       <div className="menu-identity">
         <div>
@@ -60,7 +62,7 @@ export default function Header({ allowed, page, user }) {
           </svg>
         </button>
       </div>
-      <Sections allowed={allowed} page={page} drawer />
+      <Sections allowed={allowed} page={page} drawer personal={personal} />
       <button
         className="btn signout"
         onClick={async () => {
@@ -83,7 +85,7 @@ export default function Header({ allowed, page, user }) {
           Klinik Al Fatih
         </a>
         <nav aria-label="Utama">
-          {shortcuts.map((link) => destination(page, link))}
+          {shortcuts.map((link) => destination(parentPage(page), link))}
         </nav>
         <button
           className="btn menu-trigger avatar"
@@ -93,7 +95,7 @@ export default function Header({ allowed, page, user }) {
           <span aria-hidden="true">{initials}</span>
         </button>
         <div id="account-popover" popover="auto">
-          {content}
+          {content(true)}
         </div>
         <button
           type="button"
@@ -124,8 +126,28 @@ export default function Header({ allowed, page, user }) {
           if (e.target === menu.current) menu.current.close()
         }}
       >
-        {content}
+        {content(false)}
       </dialog>
     </header>
+  )
+}
+
+export function Subnav({ page, allowed, period }) {
+  const links = Object.entries(groups[parentPage(page)] || {}).filter(
+    ([path]) => allowed.includes(path),
+  )
+  if (links.length < 2) return null
+  return (
+    <nav className="subnav" aria-label="Bagian">
+      {links.map(([path, label]) => (
+        <a
+          key={path}
+          aria-current={path === page ? 'page' : undefined}
+          href={'/' + path + (period ? '?period=' + period : '')}
+        >
+          {label}
+        </a>
+      ))}
+    </nav>
   )
 }

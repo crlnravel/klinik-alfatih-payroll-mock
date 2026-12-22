@@ -20,7 +20,7 @@ The account menu is in the upper right. Under Akun, a Super Admin can create use
 2. Set `DATABASE_URL` in the migration shell to the migration owner's URI. Supply `OWNER_EMAIL` and `OWNER_PASSWORD` from a private secret source for this step only. Run `npm run db:init` once. Use `npm run db:init -- --demo` only on a fresh local database to include 26 fictional employees. Use `npm run db:init -- --existing` for the original PostgreSQL schema. Existing users with placeholder or incompatible password hashes need a Super Admin reset.
 3. Run `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/runtime.sql` as the database owner. Remove the migration and bootstrap credentials from the app environment. Copy `.env.example` to `.env.local`, set the runtime database URL for clinic_app, and set APP_ORIGIN to the exact browser origin without a trailing slash. Use HTTPS behind a reverse proxy on a hosted deployment. Only the runtime credentials belong in the deployed environment.
 4. Run `npm run build` then `npm start`. Open http://127.0.0.1:3467/login locally. The default bind is loopback. A proxy must forward to this port. Use `npm run dev` for development.
-5. Sign in with the initial owner's email and password. Create named accounts in Akun. Use Profil saya to rotate credentials. Keep at least one active owner. No default passwords or public registration.
+5. Sign in with the initial owner's email and password. Create named accounts in Manajemen pengguna → Akun. Select an unassigned employee for each account. Use Pengaturan profil to rotate credentials. Keep at least one active owner. No default passwords or public registration.
 
 The schema scripts run together in a transaction. The migration script also accepts a local, gitignored .local/migration.env. The app does not load that file. DB sessions store only token digests. Requests that mutate data must use POST, JSON and the configured origin. The browser receives role-specific server projections. Account and payroll changes are logged in audit_logs.
 
@@ -33,3 +33,7 @@ Mail is off by default. To queue real payslips, configure MAIL_ENABLED=true on t
 ## Verification
 
 Run `npm run build` and then `npm test` with a disposable loopback PostgreSQL migration URL. Tests create and remove an isolated schema and launch a separate production server with mail disabled. No real messages are sent. Keep demo credentials and the local database directory out of Git.
+
+## Upgrading an existing RBAC installation
+
+Back up the database and run `psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f db/003_employee_accounts.sql` once as migration owner before switching releases. Fresh initializations already apply this migration. Each account requires a unique employee. Existing logins are matched by email. Unmatched logins get inactive ACC- employee records under Administrasi to exclude them from future payroll until verified. Employee payroll eligibility and account access remain separate. Disable the account separately when revoking access. Login email and display name remain independent from payroll contact fields.

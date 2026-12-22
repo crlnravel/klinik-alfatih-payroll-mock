@@ -250,6 +250,20 @@ export default function Directory({ page, data }) {
                         <dt>Kode</dt>
                         <dd>{p.code}</dd>
                       </div>
+                      {p.account_id !== undefined && (
+                        <div>
+                          <dt>Akun</dt>
+                          <dd>
+                            {p.account_id ? (
+                              <a href={'/accounts/' + p.account_id}>
+                                Detail akun
+                              </a>
+                            ) : (
+                              'Belum ada akun'
+                            )}
+                          </dd>
+                        </div>
+                      )}
                       <div>
                         <dt>Rekening</dt>
                         <dd>
