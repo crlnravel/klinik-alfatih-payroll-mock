@@ -90,6 +90,25 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
   }
   const view = await login(viewer.email),
     manage = await login(admin.email)
+  await t.test(
+    'account activity is separate and restricted to owners',
+    async () => {
+      assert.equal((await get('/accounts/activity')).status, 307)
+      for (const cookie of [view, manage]) {
+        const html = await (await get('/accounts/activity', cookie)).text()
+        assert.match(html, /Akses ditolak/)
+        assert.doesNotMatch(html, /CREATE|manager@example/)
+      }
+      assert.match(
+        await (await get('/accounts/activity', owner)).text(),
+        /Akun dibuat/,
+      )
+      assert.doesNotMatch(
+        await (await get('/accounts', owner)).text(),
+        /Akun dibuat|CREATE/,
+      )
+    },
+  )
   await t.test('anonymous and wrong origin', async () => {
     assert.equal((await get('/accounts')).status, 307)
     assert.equal((await send('position', { name: 'Any' })).status, 401)

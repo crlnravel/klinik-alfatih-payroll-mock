@@ -13,13 +13,60 @@ import {
 import Directory from './directory'
 import Payroll from './payroll'
 
-const titles = {
-  employees: 'Karyawan',
-  positions: 'Jabatan',
-  payroll: 'Penggajian',
-  send: 'Kirim slip gaji',
-  settings: 'Pengaturan',
-  accounts: 'Akun',
+import Header, { Sections } from './navigation'
+
+const eventLabels = {
+  LOGIN: 'Masuk',
+  LOGOUT: 'Keluar',
+  CREATE: 'Akun dibuat',
+  UPDATE: 'Akun diubah',
+  PASSWORD_CHANGE: 'Kata sandi diubah',
+}
+function Activity({ events }) {
+  const [term, search] = useState('')
+  const [action, select] = useState('')
+  const matches = events.filter(
+    (e) =>
+      (!action || e.action === action) &&
+      [e.actor, e.target]
+        .join(' ')
+        .toLowerCase()
+        .includes(term.trim().toLowerCase()),
+  )
+  return (
+    <>
+      <Head
+        title="Aktivitas akun"
+        context={<p>{events.length} aktivitas terakhir · Waktu dalam WIB</p>}
+      />
+      <div className="toolbar">
+        <Search value={term} set={search} placeholder="Cari nama" />
+        <Pick
+          compact
+          label="Aktivitas"
+          choices={{ '': 'Semua aktivitas', ...eventLabels }}
+          value={action}
+          onChange={select}
+        />
+      </div>
+      <List
+        key={term + action}
+        items={matches}
+        unit="aktivitas"
+        headers={['Waktu', 'Aktivitas', 'Oleh']}
+        render={(e) => (
+          <tr key={e.id}>
+            <td>{e.time}</td>
+            <td>
+              {eventLabels[e.action] || e.action}
+              {e.target && <span> · {e.target}</span>}
+            </td>
+            <td>{e.actor}</td>
+          </tr>
+        )}
+      />
+    </>
+  )
 }
 function Accounts({ user, data }) {
   const [editing, edit] = useState(null),
@@ -79,34 +126,6 @@ function Accounts({ user, data }) {
           </tr>
         )}
       />
-      <details className="panel">
-        <summary>Hak akses per peran</summary>
-        <dl>
-          <div>
-            <dt>Viewer</dt>
-            <dd>Lihat gaji dan rinciannya tanpa data bank atau kontak.</dd>
-          </div>
-          <div>
-            <dt>Admin</dt>
-            <dd>Kelola karyawan, jabatan, penggajian, slip, dan pengaturan.</dd>
-          </div>
-          <div>
-            <dt>Super Admin</dt>
-            <dd>Semua akses Admin, pengelolaan akun, dan skema database.</dd>
-          </div>
-        </dl>
-      </details>
-      <details className="panel">
-        <summary>Aktivitas akun</summary>
-        {data.events.map((e, i) => (
-          <p key={i}>
-            {new Date(e.created_at).toLocaleString('id-ID', {
-              timeZone: 'Asia/Jakarta',
-            })}{' '}
-            WIB · {e.actor} · {e.action} · {e.target}
-          </p>
-        ))}
-      </details>
       {editing && (
         <Form
           title={editing.id ? 'Ubah akun' : 'Tambah akun'}
@@ -135,6 +154,18 @@ function Accounts({ user, data }) {
             choices={roleNames}
             onChange={(role) => edit({ ...editing, role })}
           />
+          <small>
+            {
+              {
+                VIEWER:
+                  'Lihat gaji dan rinciannya tanpa data bank atau kontak.',
+                ADMIN:
+                  'Kelola karyawan, jabatan, penggajian, slip, dan pengaturan.',
+                SUPER_ADMIN:
+                  'Semua akses Admin serta pengelolaan akun, aktivitas akun, dan skema database.',
+              }[editing.role]
+            }
+          </small>
           <Input
             name="password"
             type="password"
@@ -216,7 +247,6 @@ function Settings({ data }) {
   )
 }
 export default function Dashboard({ user, page, data, allowed }) {
-  const [open, toggle] = useState(false)
   useEffect(() => {
     function restore(e) {
       if (e.persisted) location.reload()
@@ -256,73 +286,19 @@ export default function Dashboard({ user, page, data, allowed }) {
     )
   return (
     <>
-      <header>
-        <div className="bar">
-          <a className="brand" href="/menu">
-            <i />
-            Klinik Al Fatih
-          </a>
-          <button
-            className="menu-toggle btn"
-            aria-expanded={open}
-            onClick={() => toggle(!open)}
-          >
-            Menu
-          </button>
-          <nav>
-            {Object.entries(titles)
-              .filter(([key]) => allowed.includes(key))
-              .map(([key, label]) => (
-                <a
-                  key={key}
-                  className={key === page ? 'on' : ''}
-                  href={'/' + key}
-                >
-                  {label}
-                </a>
-              ))}
-          </nav>
-          <details className="account">
-            <summary>{roleNames[user.role]}</summary>
-            <div>
-              <a href="/profile">Profil saya</a>
-              <a href="/menu">Menu utama</a>
-              {allowed.includes('accounts') && (
-                <a href="/schema">Skema database</a>
-              )}
-              <button
-                className="btn btn-link"
-                onClick={async () => {
-                  await post('logout')
-                  location.replace('/login')
-                }}
-              >
-                Keluar
-              </button>
-            </div>
-          </details>
-        </div>
-      </header>
-      <main className={'main workspace ' + page}>
+      <Header page={page} user={user} allowed={allowed} />
+      <main
+        className={
+          'main workspace ' + (page === 'accounts/activity' ? 'activity' : page)
+        }
+      >
+        {page === 'accounts/activity' && <Activity events={data.events} />}
         {page === 'accounts' && <Accounts user={user} data={data} />}
         {page === 'settings' && <Settings data={data} />}
         {page === 'menu' && (
           <>
             <h1>Menu utama</h1>
-            <div className="grid2">
-              {Object.entries(titles)
-                .filter(([k]) => allowed.includes(k))
-                .map(([k, v]) => (
-                  <a key={k} className="btn" href={'/' + k}>
-                    {v}
-                  </a>
-                ))}
-              {allowed.includes('accounts') && (
-                <a className="btn" href="/schema">
-                  Skema database
-                </a>
-              )}
-            </div>
+            <Sections page={page} allowed={allowed} />
           </>
         )}
         {page === 'profile' && (

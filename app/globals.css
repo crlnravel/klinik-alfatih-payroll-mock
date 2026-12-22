@@ -111,7 +111,6 @@ nav {
   gap: clamp(14px, 2vw, 32px);
 }
 nav a,
-.account a,
 summary {
   text-decoration: none;
   font-weight: 500;
@@ -121,11 +120,11 @@ nav a {
   height: 44px;
   position: relative;
 }
-nav a.on {
+nav a[aria-current] {
   color: var(--ink);
   font-weight: 600;
 }
-.on:after {
+nav a[aria-current]:after {
   content: '';
   position: absolute;
   inset: auto 0 -1px;
@@ -133,12 +132,8 @@ nav a.on {
   background: var(--strong);
 }
 nav a:hover,
-.account a:hover,
 summary:hover {
   color: var(--strong);
-}
-.account {
-  position: relative;
 }
 summary {
   list-style: none;
@@ -154,21 +149,6 @@ summary:after,
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
   margin: 0 3px 3px 10px;
-}
-.account div {
-  position: absolute;
-  right: 0;
-  z-index: 3;
-  display: grid;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  padding: 6px;
-  box-shadow: 0 12px 36px #0001;
-  width: 180px;
-}
-.account a {
-  padding: 12px;
 }
 .main {
   display: grid;
@@ -265,9 +245,6 @@ small,
   background: #303235;
   border-color: #303235;
   color: white;
-}
-.menu-toggle {
-  display: none;
 }
 .search-box {
   position: relative;
@@ -495,27 +472,6 @@ textarea.input {
     min-height: 64px;
     padding: 10px 0;
   }
-  .menu-toggle {
-    display: flex;
-    order: 2;
-  }
-  .account {
-    margin-left: auto;
-  }
-  nav {
-    display: none;
-    order: 3;
-    width: 100%;
-    gap: 0;
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .menu-toggle[aria-expanded='true'] + nav {
-    display: flex;
-  }
-  nav a {
-    height: 44px;
-  }
   .main {
     padding: 20px;
   }
@@ -672,9 +628,6 @@ textarea.input {
   }
   summary {
     padding: 0;
-  }
-  .account div {
-    right: -45px;
   }
 }
 
@@ -1760,12 +1713,6 @@ dialog::backdrop {
   padding-left: 18px;
   width: min(320px, 100%);
 }
-.workspace .account {
-  z-index: 12;
-}
-.account {
-  z-index: 12;
-}
 .workspace .btn:disabled {
   opacity: 0.5;
 }
@@ -1913,9 +1860,6 @@ dialog::backdrop {
   .workspace .tablewrap .record td:not(.code) {
     min-width: 0;
   }
-  .account div {
-    right: -40px;
-  }
   .workspace .toolbar .search {
     flex: 1;
     min-width: 100px;
@@ -1945,4 +1889,207 @@ dialog::backdrop {
 }
 .number-input .btn {
   height: 44px;
+}
+
+.menu-trigger svg,
+.menu-groups .operational {
+  display: none;
+}
+.menu-trigger {
+  gap: 12px;
+}
+.menu-trigger:after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+body:has(#site-menu[open]) {
+  overflow: hidden;
+}
+#site-menu {
+  margin: 12px 12px 12px auto;
+  padding: 0;
+  width: min(360px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  border-radius: var(--radius-panel);
+  overscroll-behavior: contain;
+}
+.menu-body {
+  padding: 20px;
+}
+.menu-identity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 16px 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.menu-identity small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--quiet);
+}
+.menu-identity .btn {
+  width: 44px;
+  flex: none;
+  padding: 0;
+}
+.menu-groups section {
+  padding: 16px 0 8px;
+}
+.menu-groups section:not(.operational) + section {
+  border-top: 1px solid var(--line);
+}
+:is(.menu-body, .menu-map) h2 {
+  font-size: 14px;
+  font-weight: 500;
+  margin: 0 10px 6px;
+  color: var(--quiet);
+}
+:is(.menu-body, .menu-map) a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+  border-radius: var(--radius-control);
+  font-size: 16px;
+  font-weight: 500;
+  padding: 8px 10px;
+}
+:is(.menu-body, .menu-map) a:hover {
+  background: var(--tint);
+}
+.menu-groups a[aria-current] {
+  background: #eef0f2;
+}
+.menu-groups a[aria-current]:after {
+  content: '';
+  margin-left: auto;
+  background: currentColor;
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+}
+.signout {
+  width: 100%;
+  margin-top: 8px;
+}
+.menu-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 20px;
+}
+.menu-map section {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+.activity .head p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--quiet);
+}
+@media (max-width: 920px) {
+  .bar nav,
+  .menu-trigger span,
+  .menu-trigger:after {
+    display: none;
+  }
+  .bar .menu-trigger {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .menu-groups .operational + section {
+    border-top: 1px solid var(--line);
+  }
+  .menu-trigger svg,
+  .menu-groups .operational {
+    display: block;
+  }
+}
+@media (max-width: 720px) {
+  .activity thead {
+    display: none;
+  }
+  .activity :is(table, tbody) {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .activity tbody tr {
+    display: grid;
+    gap: 4px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .workspace.activity tbody td {
+    display: block;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    font-size: 14px;
+    min-height: 0;
+    height: auto;
+  }
+  .activity td:first-child {
+    color: var(--quiet);
+  }
+  .workspace.activity td:nth-child(2) {
+    font-weight: 600;
+    font-size: 16px;
+    grid-row: 1;
+  }
+  .activity td:nth-child(3):before {
+    content: 'Oleh · ';
+    color: var(--quiet);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes slide {
+    from {
+      opacity: 0;
+      transform: translateX(28px);
+    }
+  }
+  @keyframes dim {
+    from {
+      opacity: 0;
+    }
+  }
+  main,
+  dialog[open],
+  .picker .options,
+  .detail {
+    animation: enter 180ms ease-out;
+  }
+  #site-menu[open] {
+    animation: slide 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  dialog[open]::backdrop {
+    animation: dim 180ms ease-out;
+  }
+  .menu-groups a,
+  .menu-map a,
+  .options button,
+  .tabs button {
+    transition:
+      background-color 150ms,
+      color 150ms;
+  }
 }

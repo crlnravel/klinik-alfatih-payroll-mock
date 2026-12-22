@@ -272,13 +272,13 @@ export function List({ items, headers, render, unit }) {
     </>
   )
 }
-export function Search({ value, set }) {
+export function Search({ value, set, placeholder = 'Cari' }) {
   return (
     <input
       type="search"
-      aria-label="Cari"
+      aria-label={placeholder}
       className="input search"
-      placeholder="Cari"
+      placeholder={placeholder}
       value={value}
       onChange={(e) => set(e.target.value)}
     />

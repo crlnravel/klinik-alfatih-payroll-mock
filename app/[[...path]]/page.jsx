@@ -15,8 +15,8 @@ export default async function Page({ params, searchParams }) {
   const home = can(user, 'directory') ? 'employees' : 'payroll'
   if (!path.length || path[0] === 'login') redirect('/' + home)
   if (path[0] === 'boards') redirect('/' + home)
-  const [page] = path
-  if (path.length !== 1 || !Object.hasOwn(pages, page)) notFound()
+  const page = path.join('/')
+  if (!Object.hasOwn(pages, page)) notFound()
   if (!can(user, pages[page]))
     return (
       <main className="main">
@@ -30,7 +30,10 @@ export default async function Page({ params, searchParams }) {
       page={page}
       user={user}
       data={data}
-      allowed={Object.keys(pages).filter((p) => can(user, pages[p]))}
+      allowed={[
+        ...Object.keys(pages).filter((p) => can(user, pages[p])),
+        ...(can(user, 'schema') ? ['schema'] : []),
+      ]}
     />
   )
 }
