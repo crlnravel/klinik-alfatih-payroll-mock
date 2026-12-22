@@ -357,3 +357,19 @@ export function amountsOf(fields) {
       .map(([k, v]) => [k.slice(10), v]),
   )
 }
+
+export function InfoGroup({ title, fields }) {
+  return (
+    <section className="info-group">
+      <h2>{title}</h2>
+      <dl className="account-info">
+        {Object.entries(fields).map(([key, value]) => (
+          <div key={key}>
+            <dt>{key}</dt>
+            <dd>{value || '—'}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}

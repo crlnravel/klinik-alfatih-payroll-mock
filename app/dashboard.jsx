@@ -13,6 +13,7 @@ import {
 import Directory from './directory'
 import Payroll from './payroll'
 
+import { InfoGroup } from './controls'
 import Header, { Sections, Subnav } from './navigation'
 
 const eventLabels = {
@@ -70,7 +71,7 @@ function Activity({ data }) {
     </>
   )
 }
-function Accounts({ user, data }) {
+function Accounts({ user, data, tabs }) {
   const chosen = data.choices.find((e) => e.id === data.createFor)
   const [editing, edit] = useState(
       chosen
@@ -106,23 +107,28 @@ function Accounts({ user, data }) {
               </button>
             )}
           </Head>
-          <dl className="account-info">
-            {Object.entries({
-              'Email masuk': account.email,
-              Peran: roleNames[account.role],
-              'Status akun': account.is_active ? 'Aktif' : 'Nonaktif',
-              Karyawan: account.full_name + ' · ' + account.employee_code,
-              Jabatan: account.job,
-              'Status karyawan': account.employed ? 'Aktif' : 'Nonaktif',
-              'Tanggal dibuat': account.created,
-              'Terakhir masuk (WIB)': account.last_login || 'Belum pernah',
-            }).map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
+          {tabs}
+          <div className="person-groups">
+            <InfoGroup
+              title="Akses akun"
+              fields={{
+                'Email masuk': account.email,
+                Peran: roleNames[account.role],
+                'Status akun': account.is_active ? 'Aktif' : 'Nonaktif',
+                'Tanggal dibuat': account.created,
+                'Terakhir masuk (WIB)': account.last_login || 'Belum pernah',
+              }}
+            />
+            <InfoGroup
+              title="Karyawan terhubung"
+              fields={{
+                Nama: account.full_name,
+                Kode: account.employee_code,
+                Jabatan: account.job,
+                'Status karyawan': account.employed ? 'Aktif' : 'Nonaktif',
+              }}
+            />
+          </div>
         </>
       ) : (
         <>
@@ -358,6 +364,10 @@ export default function Dashboard({ user, page, data, allowed }) {
         </Form>
       </main>
     )
+  const tabs =
+    data.detail && allowed.includes('accounts') ? (
+      <PersonTabs page={page} person={data.people[0]} />
+    ) : null
   return (
     <>
       <Header page={page} user={user} allowed={allowed} />
@@ -366,13 +376,7 @@ export default function Dashboard({ user, page, data, allowed }) {
           'main workspace ' + (page === 'accounts/activity' ? 'activity' : page)
         }
       >
-        {data.detail && (
-          <PersonTabs
-            page={page}
-            person={data.people[0]}
-            canManage={allowed.includes('accounts')}
-          />
-        )}
+        {data.detail && <Breadcrumbs page={page} person={data.people[0]} />}
         {!data.detail && (
           <Subnav
             page={page}
@@ -381,7 +385,9 @@ export default function Dashboard({ user, page, data, allowed }) {
           />
         )}
         {page === 'accounts/activity' && <Activity data={data} />}
-        {page === 'accounts' && <Accounts user={user} data={data} />}
+        {page === 'accounts' && (
+          <Accounts tabs={tabs} user={user} data={data} />
+        )}
         {page === 'payroll/settings' && <Settings data={data} />}
         {page === 'menu' && (
           <>
@@ -429,7 +435,7 @@ export default function Dashboard({ user, page, data, allowed }) {
           </>
         )}
         {['employees', 'positions'].includes(page) && (
-          <Directory page={page} data={data} />
+          <Directory tabs={tabs} page={page} data={data} />
         )}
         {['payroll', 'send'].includes(page) && (
           <Payroll
@@ -443,37 +449,49 @@ export default function Dashboard({ user, page, data, allowed }) {
   )
 }
 
-function PersonTabs({ page, person, canManage }) {
+function Breadcrumbs({ page, person }) {
+  const account = page === 'accounts'
+  return (
+    <nav className="crumbs" aria-label="Jejak navigasi">
+      <ol>
+        <li>
+          <a href="/menu">Menu utama</a>
+        </li>
+        <li>
+          <a href={'/' + page}>{account ? 'Daftar akun' : 'Daftar karyawan'}</a>
+        </li>
+        <li aria-current="page">
+          {account ? person.employee_code : person.code}
+        </li>
+      </ol>
+    </nav>
+  )
+}
+
+function PersonTabs({ page, person }) {
   const account = page === 'accounts'
   const employeeId = account ? person.employee_id : person.id
   const accountId = account ? person.id : person.account_id
   return (
-    <>
-      <a className="back-link" href={'/' + page}>
-        ← {account ? 'Semua akun' : 'Daftar karyawan'}
+    <nav className="subnav" aria-label="Detail pengguna">
+      <a
+        href={'/employees/' + employeeId}
+        aria-current={!account ? 'page' : undefined}
+      >
+        Karyawan
       </a>
-      {canManage && (
-        <nav className="subnav" aria-label="Detail pengguna">
-          <a
-            href={'/employees/' + employeeId}
-            aria-current={!account ? 'page' : undefined}
-          >
-            Karyawan
-          </a>
-          {accountId ? (
-            <a
-              href={'/accounts/' + accountId}
-              aria-current={account ? 'page' : undefined}
-            >
-              Akun
-            </a>
-          ) : (
-            person.is_active && (
-              <a href={'/accounts?employee=' + employeeId}>Tambah akun</a>
-            )
-          )}
-        </nav>
+      {accountId ? (
+        <a
+          href={'/accounts/' + accountId}
+          aria-current={account ? 'page' : undefined}
+        >
+          Akun
+        </a>
+      ) : (
+        person.is_active && (
+          <a href={'/accounts?employee=' + employeeId}>Tambah akun</a>
+        )
       )}
-    </>
+    </nav>
   )
 }

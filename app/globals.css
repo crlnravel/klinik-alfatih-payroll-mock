@@ -2147,7 +2147,7 @@ body:has(#site-menu[open]) {
   border-radius: var(--radius-card);
 }
 .account-info dt,
-.back-link {
+.crumbs {
   color: var(--quiet);
   font-size: 14px;
 }
@@ -2155,12 +2155,12 @@ body:has(#site-menu[open]) {
   margin: 4px 0 0;
 }
 .account-name,
-.back-link {
+.crumbs {
   text-decoration: none;
   font-weight: 500;
 }
 .account-name:hover,
-.back-link:hover {
+.crumbs a:hover {
   text-decoration: underline;
 }
 .my-employee {
@@ -2282,4 +2282,123 @@ body:has(#site-menu[open]) {
 .editor[aria-busy='true'] button[type='submit'] {
   pointer-events: none;
   opacity: 0.6;
+}
+
+.crumbs ol,
+.crumbs li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.crumbs ol {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.crumbs li + li:before {
+  content: '';
+  height: 6px;
+  width: 6px;
+  border: solid #8a9095;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.crumbs a {
+  height: auto;
+  min-height: 30px;
+}
+.crumbs li[aria-current] {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.workspace:has(.crumbs) {
+  gap: 16px;
+}
+.person-groups,
+.employee-fields:not([hidden]) {
+  display: grid;
+  gap: 0;
+}
+.employee-fields fieldset,
+.info-group {
+  margin: 0;
+  min-width: 0;
+  padding: 24px 0;
+  border: none;
+  border-bottom: 1px solid var(--line);
+}
+.employee-fields fieldset:last-child,
+.info-group:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.employee-fields legend,
+.info-group h2 {
+  float: left;
+  width: 100%;
+  font: 600 18px/1.4 var(--display);
+  letter-spacing: -0.4px;
+  padding: 0;
+  margin: 0 0 16px;
+}
+.employee-fields fieldset > .grid2,
+.info-group dl {
+  clear: both;
+}
+.employee-fields fieldset > .grid2 > label:not(.field) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: end;
+  min-height: 44px;
+  font-size: 15px;
+}
+.employee-fields input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.info-group .account-info {
+  padding: 0;
+  background: transparent;
+}
+@media (min-width: 950px) {
+  .workspace .employee-fields fieldset,
+  .info-group {
+    display: grid;
+    grid-template-columns: 22% minmax(0, 1fr);
+    gap: 16px;
+  }
+  .workspace .employee-fields legend,
+  .info-group h2 {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+  }
+  .workspace .employee-fields fieldset > .grid2,
+  .info-group dl {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+@media (max-width: 640px) {
+  .crumbs ol,
+  .crumbs li {
+    gap: 7px;
+    row-gap: 0;
+    font-size: 13px;
+  }
+  .workspace:has(.crumbs) {
+    gap: 12px;
+  }
+  .employee-fields fieldset,
+  .info-group {
+    padding-block: 20px;
+  }
+  .employee-fields legend,
+  .info-group h2 {
+    font-size: 17px;
+  }
 }

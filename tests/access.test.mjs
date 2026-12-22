@@ -135,6 +135,14 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
       const detail = await (await get('/employees/1', owner)).text()
       assert.match(detail, new RegExp('/accounts/' + viewer.id))
       assert.match(detail, /Pratinjau/)
+      assert.match(detail, /Jejak navigasi/)
+      assert.match(detail, /Identitas dan kontak/)
+      assert.match(detail, /Kepegawaian/)
+      assert.match(detail, /Rekening bank/)
+      assert.match(
+        await (await get('/accounts/' + viewer.id, owner)).text(),
+        /Karyawan terhubung/,
+      )
       assert.doesNotMatch(detail, /KAF-002|ayu.lestari@/)
       assert.match(
         await (await get('/accounts/' + viewer.id, owner)).text(),

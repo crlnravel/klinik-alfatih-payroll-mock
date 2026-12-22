@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { parse } from 'csv-parse/browser/esm/sync'
 import {
   Head,
+  InfoGroup,
   List,
   Pick,
   Form,
@@ -100,7 +101,7 @@ function Import({ positions, close }) {
     </Form>
   )
 }
-export default function Directory({ page, data }) {
+export default function Directory({ page, data, tabs }) {
   const [editing, edit] = useState(data.detail ? data.people[0] : null),
     [term, search] = useState(''),
     [status, filter] = useState(''),
@@ -296,117 +297,146 @@ export default function Directory({ page, data }) {
                 </button>
               </Head>
             )}
+            {tabs}
             {preview && (
-              <dl className="account-info">
-                {Object.entries({
-                  Kode: preview.code,
-                  Nama: preview.name,
-                  Jabatan: positions[preview.position],
-                  Status: statusNames[preview.status],
-                  Email: preview.email,
-                  'No. HP': preview.phone,
-                  'Tanggal masuk': preview.joined,
-                  Bank: preview.bank,
-                  'Nomor rekening': preview.number,
-                  'Atas nama': preview.holder,
-                  'Karyawan aktif': preview.active ? 'Ya' : 'Tidak',
-                  ...Object.fromEntries(
+              <div className="person-groups">
+                <InfoGroup
+                  title="Identitas dan kontak"
+                  fields={{
+                    Kode: preview.code,
+                    Nama: preview.name,
+                    Email: preview.email,
+                    'No. HP': preview.phone,
+                  }}
+                />
+                <InfoGroup
+                  title="Kepegawaian"
+                  fields={{
+                    Jabatan: positions[preview.position],
+                    Status: statusNames[preview.status],
+                    'Tanggal masuk': preview.joined,
+                    'Karyawan aktif': preview.active ? 'Ya' : 'Tidak',
+                  }}
+                />
+                <InfoGroup
+                  title="Rekening bank"
+                  fields={{
+                    Bank: preview.bank,
+                    'Nomor rekening': preview.number ? (
+                      <>
+                        {preview.number} <Copy value={preview.number} />
+                      </>
+                    ) : null,
+                    'Atas nama': preview.holder,
+                  }}
+                />
+                <InfoGroup
+                  title="Komponen gaji bulanan"
+                  fields={Object.fromEntries(
                     data.components.map((c) => [
                       c.name,
                       'Rp ' + money(preview['component-' + c.id]),
                     ]),
-                  ),
-                }).map(([key, value]) => (
-                  <div key={key}>
-                    <dt>{key}</dt>
-                    <dd>
-                      {value || '—'}
-                      {key === 'Nomor rekening' && value && (
-                        <Copy value={value} />
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-            <div className="employee-fields" hidden={!!preview}>
-              <div className="grid2">
-                <Input name="code" label="Kode" initial={editing.code} />
-                <Input name="name" label="Nama" initial={editing.name} />
-                <Pick
-                  label="Jabatan"
-                  name="position"
-                  choices={positions}
-                  value={editing.position || ''}
-                  onChange={(position) => edit({ ...editing, position })}
-                />
-                <Pick
-                  label="Status"
-                  name="status"
-                  choices={statusNames}
-                  value={editing.status}
-                  onChange={(status) => edit({ ...editing, status })}
-                />
-                <Input
-                  name="email"
-                  type="email"
-                  label="Email"
-                  initial={editing.email}
-                />
-                <Input
-                  name="phone"
-                  label="No. HP"
-                  initial={editing.phone}
-                  required={false}
-                />
-                <Input
-                  name="joined"
-                  type="date"
-                  label="Tanggal masuk"
-                  initial={editing.joined}
-                  required={false}
-                />
-                <Input
-                  name="bank"
-                  required={!editing.id || !!data.people[0]?.bank}
-                  label="Bank"
-                  initial={editing.bank}
-                />
-                <div className="field">
-                  <label htmlFor="account-number">Nomor rekening</label>
-                  <div className="number-input">
-                    <input
-                      id="account-number"
-                      className="input"
-                      name="number"
-                      required={!editing.id || !!data.people[0]?.number}
-                      inputMode="numeric"
-                      pattern="[0-9]+"
-                      value={editing.number || ''}
-                      onChange={(e) =>
-                        edit({ ...editing, number: e.target.value })
-                      }
-                    />
-                    {editing.number && <Copy value={editing.number} />}
-                  </div>
-                </div>
-                <Input
-                  name="holder"
-                  required={!editing.id || !!data.people[0]?.holder}
-                  label="Atas nama"
-                  initial={editing.holder}
+                  )}
                 />
               </div>
-              <label>
-                <input
-                  type="checkbox"
-                  name="active"
-                  defaultChecked={editing.is_active}
-                />{' '}
-                Karyawan aktif
-              </label>
-              <h2>Komponen gaji bulanan</h2>
-              <Amounts components={data.components} values={editing.amounts} />
+            )}
+            <div className="employee-fields" hidden={!!preview}>
+              <fieldset>
+                <legend>Identitas dan kontak</legend>
+                <div className="grid2">
+                  <Input name="code" label="Kode" initial={editing.code} />
+                  <Input name="name" label="Nama" initial={editing.name} />
+                  <Input
+                    name="email"
+                    type="email"
+                    label="Email"
+                    initial={editing.email}
+                  />
+                  <Input
+                    name="phone"
+                    label="No. HP"
+                    initial={editing.phone}
+                    required={false}
+                  />
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Kepegawaian</legend>
+                <div className="grid2">
+                  <Pick
+                    label="Jabatan"
+                    name="position"
+                    choices={positions}
+                    value={editing.position || ''}
+                    onChange={(position) => edit({ ...editing, position })}
+                  />
+                  <Pick
+                    label="Status"
+                    name="status"
+                    choices={statusNames}
+                    value={editing.status}
+                    onChange={(status) => edit({ ...editing, status })}
+                  />
+                  <Input
+                    name="joined"
+                    type="date"
+                    label="Tanggal masuk"
+                    initial={editing.joined}
+                    required={false}
+                  />
+                  <label>
+                    <input
+                      type="checkbox"
+                      name="active"
+                      defaultChecked={editing.is_active}
+                    />{' '}
+                    Karyawan aktif
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Rekening bank</legend>
+                <div className="grid2">
+                  <Input
+                    name="bank"
+                    required={!editing.id || !!data.people[0]?.bank}
+                    label="Bank"
+                    initial={editing.bank}
+                  />
+                  <div className="field">
+                    <label htmlFor="account-number">Nomor rekening</label>
+                    <div className="number-input">
+                      <input
+                        id="account-number"
+                        className="input"
+                        name="number"
+                        required={!editing.id || !!data.people[0]?.number}
+                        inputMode="numeric"
+                        pattern="[0-9]+"
+                        value={editing.number || ''}
+                        onChange={(e) =>
+                          edit({ ...editing, number: e.target.value })
+                        }
+                      />
+                      {editing.number && <Copy value={editing.number} />}
+                    </div>
+                  </div>
+                  <Input
+                    name="holder"
+                    required={!editing.id || !!data.people[0]?.holder}
+                    label="Atas nama"
+                    initial={editing.holder}
+                  />
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Komponen gaji bulanan</legend>
+                <Amounts
+                  components={data.components}
+                  values={editing.amounts}
+                />
+              </fieldset>
             </div>
           </Form>
         )
