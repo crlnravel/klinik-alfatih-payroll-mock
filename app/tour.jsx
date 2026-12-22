@@ -287,6 +287,8 @@ export default function Tour({ user, page, allowed, period }) {
     let frame, placed
     // Followed every frame: page entrances and scrolling move the target.
     function place() {
+      // A last frame can fire after the tour closed and before cleanup.
+      if (!card.current || !spot.current) return
       const at = target.getBoundingClientRect()
       const height = card.current.offsetHeight,
         width = card.current.offsetWidth
