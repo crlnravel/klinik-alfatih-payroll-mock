@@ -3110,17 +3110,12 @@ dialog:has(.mail-preview) .dialog-actions {
   font-weight: 600;
   vertical-align: 1px;
 }
-.tablewrap tr.mine > td:first-child {
-  border-radius: var(--radius-control) 0 0 var(--radius-control);
-}
-.tablewrap tr.mine > td:last-child {
-  border-radius: 0 var(--radius-control) var(--radius-control) 0;
-}
 @media (max-width: 760px) {
   .tablewrap tr.mine.record,
   .tablewrap tr.mine.person-row {
     padding-inline: 10px;
     border-radius: var(--radius-control);
+    border-bottom-color: transparent;
   }
   .tablewrap tr.mine > td:first-child {
     padding-left: 0;
