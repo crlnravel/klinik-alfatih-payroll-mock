@@ -2744,13 +2744,11 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
   position: fixed;
   z-index: 60;
 }
-.tour-block {
-  background: #12110d99;
-}
 .tour-spot {
   pointer-events: none;
   border-radius: var(--radius-control);
   outline: 2px solid white;
+  box-shadow: 0 0 0 200vmax #12110d99;
 }
 .tour {
   display: grid;

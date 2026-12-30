@@ -101,6 +101,19 @@ const tasks = [
   },
 ]
 
+// Extra room around the hole: it closes in on what to click three times, then
+// rests. That keeps the movement under five seconds.
+const PULSE = 1400
+function closing(elapsed) {
+  if (
+    elapsed > PULSE * 3 ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+    return 0
+  const done = Math.min(1, (elapsed % PULSE) / (PULSE * 0.7))
+  return 90 * (1 - done) ** 3
+}
+
 const shown = (selector) =>
   [...document.querySelectorAll(selector)].find(
     (element) => element.getClientRects().length,
@@ -203,7 +216,8 @@ export default function Tour({ user, page, allowed }) {
     const task = mine[state.i]
     let frame,
       last = {},
-      scrolled
+      scrolled,
+      since
     function decide() {
       if (page !== task.at) {
         const link = shown(task.via)
@@ -251,25 +265,28 @@ export default function Tour({ user, page, allowed }) {
         button: 'next',
       }
     }
-    function place(target) {
+    function place(target, extra) {
       const at = target.getBoundingClientRect()
-      const top = Math.max(0, at.top - 6),
-        bottom = Math.min(innerHeight, at.bottom + 6),
-        left = Math.max(0, at.left - 6),
-        right = Math.min(innerWidth, at.right + 6)
-      const boxes = [
-        [0, 0, innerWidth, top],
-        [0, bottom, innerWidth, innerHeight - bottom],
-        [0, top, left, bottom - top],
-        [right, top, innerWidth - right, bottom - top],
-      ]
-      boxes.forEach(([x, y, width, height], i) => {
-        if (blocks.current[i])
-          blocks.current[i].style.cssText =
-            `left:${x}px;top:${y}px;width:${Math.max(0, width)}px;height:${Math.max(0, height)}px`
+      const around = (room) => ({
+        top: Math.max(0, at.top - room),
+        bottom: Math.min(innerHeight, at.bottom + room),
+        left: Math.max(0, at.left - room),
+        right: Math.min(innerWidth, at.right + room),
       })
-      if (spot.current)
-        spot.current.style.cssText = `left:${left}px;top:${top}px;width:${right - left}px;height:${bottom - top}px`
+      const css = ({ top, bottom, left, right }) =>
+        `left:${left}px;top:${top}px;width:${Math.max(0, right - left)}px;height:${Math.max(0, bottom - top)}px`
+      // Only the picture moves; clicks stay limited to the target throughout.
+      const { top, bottom, left, right } = around(6)
+      const blocked = [
+        { left: 0, top: 0, right: innerWidth, bottom: top },
+        { left: 0, top: bottom, right: innerWidth, bottom: innerHeight },
+        { left: 0, top, right: left, bottom },
+        { left: right, top, right: innerWidth, bottom },
+      ]
+      blocked.forEach((area, i) => {
+        if (blocks.current[i]) blocks.current[i].style.cssText = css(area)
+      })
+      if (spot.current) spot.current.style.cssText = css(around(6 + extra))
       const box = card.current
       if (!box) return
       const height = box.offsetHeight,
@@ -290,6 +307,7 @@ export default function Tour({ user, page, allowed }) {
         )
         if (changed) {
           last = next
+          since = performance.now()
           setView(next)
         }
         if (next.target) {
@@ -298,7 +316,9 @@ export default function Tour({ user, page, allowed }) {
             const tall = next.target.offsetHeight > innerHeight / 2
             next.target.scrollIntoView({ block: tall ? 'start' : 'center' })
           }
-          place(next.target)
+          // A card with its own button is for reading, so the hole stays put.
+          const act = next.mode === 'spot' && !next.button
+          place(next.target, act ? closing(performance.now() - since) : 0)
         }
       }
       frame = requestAnimationFrame(tick)
