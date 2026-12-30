@@ -751,7 +751,11 @@ export default function Dashboard({ user, page, data, allowed }) {
       <Tour
         user={user}
         allowed={allowed}
-        page={data.detail ? page + '/detail' : page}
+        page={
+          data.detail
+            ? page + '/detail' + (data.tab === 'gaji' ? '?tab=gaji' : '')
+            : page
+        }
       />
       <main
         id="konten"

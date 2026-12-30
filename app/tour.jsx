@@ -4,52 +4,143 @@ import { useRouter } from 'next/navigation'
 import { parentPage } from '../lib/navigation.mjs'
 import Icon from './icons'
 
-// One tour of the monthly routine, from adding a person to reading the report.
+// One tutorial of the monthly routine, from a new jabatan to the report. It
+// walks into detail pages and dialogs by itself and never saves anything.
 // A step lists [target, title, text] variants; the first one on screen wins.
-const step = (page, need, show) => ({ page, need, show })
+// `open` is clicked first, to show the dialog the step talks about.
+const step = (at, show, more) => ({ at, show, ...more })
+const primary = '.head .btn-primary, .empty-state .btn-primary'
+const DETAIL = 'employees/detail'
+const GAJI = DETAIL + '?tab=gaji'
+const slip = { open: 'tbody tr.editable', need: 'write' }
 const main = [
-  step('employees', 'write', [
+  step('employees', [
     [
-      '.head .btn-primary, .empty-state .btn-primary',
-      'Tambah karyawan',
-      'Mulai di sini: isi identitas, jabatan, dan rekening.',
+      '.subnav a[href="/positions"]',
+      'Mulai dari jabatan',
+      'Setiap karyawan punya satu jabatan.',
     ],
   ]),
-  step('employees', null, [
-    ['tbody tr', 'Gaji tetap', 'Klik karyawan, lalu isi tab Gaji.'],
+  step('positions', [
+    [primary, 'Tambah jabatan', 'Misalnya Dokter, Perawat, atau Kasir.'],
+  ]),
+  step('employees', [
+    [primary, 'Tambah karyawan', 'Isi identitas, jabatan, dan rekeningnya.'],
+  ]),
+  step('employees', [
     [
-      '.empty-state',
-      'Gaji tetap',
-      'Setelah karyawan ditambahkan, isi gajinya di tab Gaji.',
+      '.head .import-open',
+      'Impor CSV',
+      'Untuk banyak orang: unduh templat, isi, lalu unggah.',
     ],
   ]),
-  step('payroll', null, [
+  step('employees', [
     [
-      'tbody tr.editable',
-      'Lembur dan jasa layanan',
-      'Klik karyawan untuk mengisi angka bulan ini.',
+      'tbody tr',
+      'Buka karyawan',
+      'Klik satu baris untuk melihat detailnya. Kita buka yang pertama.',
     ],
-    ['tbody tr', 'Slip gaji', 'Klik karyawan untuk melihat slipnya.'],
-    ['.empty-state', 'Slip gaji', 'Slip tiap karyawan aktif tampil di sini.'],
   ]),
-  step('payroll', 'write', [
+  step(DETAIL, [
+    ['.field:has([name=email])', 'Email', 'Slip gaji dikirim ke alamat ini.'],
+  ]),
+  step(DETAIL, [
+    ['fieldset:has([name=number])', 'Rekening', 'Tujuan transfer gaji.'],
+  ]),
+  step(DETAIL, [
     [
-      '[data-tour=finalize]',
-      'Finalisasi',
-      'Periksa pratinjaunya, lalu kunci gaji bulan ini.',
+      '.subnav a[href$="tab=gaji"]',
+      'Tab Gaji',
+      'Gaji tetap tiap karyawan diisi di tab ini.',
     ],
+  ]),
+  step(GAJI, [
     [
-      '[data-tour=send-all]',
-      'Kirim slip',
-      'Kirim slip yang belum terkirim lewat email.',
+      '.employee-fields fieldset:nth-of-type(1)',
+      'Pendapatan tetap',
+      'Gaji pokok dan tunjangan yang sama setiap bulan.',
     ],
+  ]),
+  step(GAJI, [
+    [
+      '.employee-fields fieldset:nth-of-type(2)',
+      'Potongan tetap',
+      'Potongan rutin, misalnya BPJS.',
+    ],
+  ]),
+  step(GAJI, [[primary, 'Simpan', 'Angka baru dipakai setelah disimpan.']]),
+  step('payroll/settings', [
+    [
+      '.field:has([name=email_body])',
+      'Email slip',
+      'Pengantar yang diterima karyawan. Nama dan bulan terisi otomatis.',
+    ],
+  ]),
+  step('payroll', [
     [
       '.period-context',
-      'Finalisasi',
-      'Setelah angkanya benar, finalisasi mengunci gaji bulan itu.',
+      'Slip gaji',
+      'Tiap bulan disiapkan otomatis dari data karyawan.',
     ],
   ]),
-  step('payroll/history', null, [
+  step(
+    'payroll',
+    [
+      [
+        'dialog[open] .grid2',
+        'Lembur dan jasa layanan',
+        'Diisi per karyawan, hanya untuk bulan ini.',
+      ],
+      ['tbody tr', 'Slip karyawan', 'Klik karyawan untuk melihat slipnya.'],
+      ['.empty-state', 'Slip karyawan', 'Slip karyawan aktif tampil di sini.'],
+    ],
+    slip,
+  ),
+  step(
+    'payroll',
+    [
+      [
+        'dialog[open] .mail-preview',
+        'Pratinjau slip',
+        'Email dan slip mengikuti angka yang diisi.',
+      ],
+    ],
+    slip,
+  ),
+  step(
+    'payroll',
+    [
+      [
+        '[data-tour=finalize]',
+        'Finalisasi',
+        'Setelah semua angka benar, kunci gaji bulan ini.',
+      ],
+      [
+        '[data-tour=send-all]',
+        'Kirim slip',
+        'Kirim slip yang belum terkirim lewat email.',
+      ],
+      ['.period-context', 'Finalisasi', 'Finalisasi mengunci gaji bulan itu.'],
+    ],
+    { need: 'write' },
+  ),
+  step(
+    'payroll',
+    [
+      [
+        'dialog[open] .warning',
+        'Belum lengkap',
+        'Isi gaji nama-nama ini sebelum finalisasi.',
+      ],
+      [
+        'dialog[open] .dialog-actions',
+        'Konfirmasi',
+        'Setelah final, angkanya tidak dapat diubah.',
+      ],
+    ],
+    { open: '[data-tour=finalize]', need: 'write' },
+  ),
+  step('payroll/history', [
     [
       '.head .btn-primary',
       'Riwayat',
@@ -79,37 +170,75 @@ export default function Tour({ user, page, allowed }) {
     spot = useRef(null),
     card = useRef(null)
 
+  // Closes the dialog an earlier step opened, without saving it.
+  function shut() {
+    running.opened = null
+    document
+      .querySelector('main dialog[open] .dialog-actions button[type=button]')
+      ?.click()
+  }
   function end() {
+    if (running) {
+      clearTimeout(running.timer)
+      if (running.opened) shut()
+    }
     running = null
     setCurrent(null)
   }
   function show() {
-    const { steps, index } = running
-    const variant = steps[index].show.find(([target]) => visible(target))
-    if (!variant) return advance()
-    const [target, title, text] = variant
-    setCurrent({ target, title, text, index, total: steps.length })
+    const run = running
+    const { steps, index } = run
+    const item = steps[index]
+    let wait = 0
+    if (run.opened && run.opened !== item.open) {
+      shut()
+      wait = 150
+    }
+    if (item.open && !run.opened && find(item.open)) {
+      find(item.open).click()
+      run.opened = item.open
+      wait = 150
+    }
+    // A dialog needs a moment to appear or go.
+    clearTimeout(run.timer)
+    run.timer = setTimeout(() => {
+      if (running !== run) return
+      const variant = item.show.find(([target]) => visible(target))
+      if (!variant) return advance()
+      const [target, title, text] = variant
+      setCurrent({ target, title, text, index, total: steps.length })
+    }, wait)
   }
   function advance() {
     running.index++
     const following = running.steps[running.index]
     if (!following) return end()
-    if (following.page === page) return show()
+    if (following.at === page) return show()
+    const detail = following.at.startsWith(DETAIL)
+    if (detail) {
+      running.person ??= find('tbody tr a.account-name')?.getAttribute('href')
+      if (!running.person) return advance()
+    }
+    if (running.opened) shut()
     setCurrent((value) => value && { ...value, moving: true })
-    router.push('/' + following.page)
+    router.push(
+      detail
+        ? running.person + following.at.slice(DETAIL.length)
+        : '/' + following.at,
+    )
   }
 
   useEffect(() => {
-    const key = `main-tour:${user.id}`
+    const key = `main-tour-2:${user.id}`
     function start(replay) {
       const steps = main.filter(
         (item) =>
-          allowed.includes(item.page) &&
+          allowed.includes(item.at.split(/[?]|\/detail/)[0]) &&
           (!item.need ||
             user.role === 'SUPER_ADMIN' ||
             user.permissions.includes(item.need)),
       )
-      const first = steps[0]?.page
+      const first = steps[0]?.at
       // It opens by itself only where the routine begins.
       if (!first || (!replay && page !== first)) return
       if (document.querySelector('dialog[open]')) return
@@ -125,7 +254,7 @@ export default function Tour({ user, page, allowed }) {
       else router.push('/' + first)
     }
     let timer
-    if (running?.steps[running.index]?.page === page) show()
+    if (running?.steps[running.index]?.at === page) show()
     else {
       end()
       timer = setTimeout(() => start(false), 500)
@@ -140,10 +269,13 @@ export default function Tour({ user, page, allowed }) {
 
   useEffect(() => {
     if (!current) return
-    if (!layer.current.open) layer.current.showModal()
+    // Reopened each step, to stay above a dialog the step itself opened.
+    if (layer.current.open) layer.current.close()
+    layer.current.showModal()
     const target = find(current.target)
     if (!target) return
-    target.scrollIntoView({ block: 'center' })
+    const tall = target.offsetHeight > innerHeight / 2
+    target.scrollIntoView({ block: tall ? 'start' : 'center' })
     // The card takes focus, so no button looks pre-selected.
     card.current.focus({ preventScroll: true })
     let frame, placed
