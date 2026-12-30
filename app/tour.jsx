@@ -148,6 +148,13 @@ const main = [
     ],
     ['.empty-state', 'Riwayat', 'Bulan yang sudah final tampil di sini.'],
   ]),
+  step('payroll/recap', [
+    [
+      '.head h1',
+      'Rekap tahunan',
+      'Total gaji setahun per karyawan, bisa diekspor.',
+    ],
+  ]),
 ]
 
 // Only the page itself; the tour's own buttons must never be a target.

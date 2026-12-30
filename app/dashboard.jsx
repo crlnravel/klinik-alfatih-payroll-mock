@@ -18,6 +18,7 @@ import Tour from './tour'
 import Directory from './directory'
 import Payroll from './payroll'
 import History from './history'
+import Recap from './recap'
 import MailPreview from './mail-preview'
 import Roles from './roles'
 import { rights } from '../lib/permissions.mjs'
@@ -780,6 +781,7 @@ export default function Dashboard({ user, page, data, allowed }) {
           ))}
         {page === 'payroll/settings' && <SlipSettings data={data} />}
         {page === 'payroll/history' && <History data={data} />}
+        {page === 'payroll/recap' && <Recap data={data} />}
         {page === 'settings' && (
           <Profile
             user={user}

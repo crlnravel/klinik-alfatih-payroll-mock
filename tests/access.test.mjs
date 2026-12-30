@@ -507,6 +507,11 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
         await (await get('/payroll/history', manage)).text(),
         /Ekspor CSV/,
       )
+      // The yearly recap is for anyone who reads payroll, without bank details.
+      const yearly = await (await get('/payroll/recap', view)).text()
+      assert.match(yearly, /Rekap gaji tahunan/)
+      assert.match(yearly, /Budi Santoso/)
+      assert.doesNotMatch(yearly, /00987654|budi.santoso@/)
       assert.equal(
         (await send('position', { name: 'New job' }, manage)).status,
         200,
