@@ -28,6 +28,10 @@ export async function post(action, body = {}) {
     throw Error(
       result?.error || 'Server sedang bermasalah. Coba lagi sebentar lagi.',
     )
+  // The tutorial moves on when the task it asked for is saved.
+  window.dispatchEvent(
+    new CustomEvent('app:done', { detail: { action, result } }),
+  )
   return result
 }
 export function Pick({
@@ -198,6 +202,7 @@ export function Form({
   onSave,
   disabled = false,
   hideSubmit = false,
+  guide,
 }) {
   const dialog = useRef(null)
   const heading = useId()
@@ -222,8 +227,14 @@ export function Form({
     }
   }
   const content = (
-    <form onSubmit={save} className="editor" aria-busy={busy}>
+    <form
+      onSubmit={save}
+      className="editor"
+      aria-busy={busy}
+      data-guide={close ? undefined : guide}
+    >
       {title && <h2 id={heading}>{title}</h2>}
+      {guide && <div className="tour-slot" />}
       {children}
       {error && (
         <p className="error" role="alert">
@@ -252,6 +263,7 @@ export function Form({
     <dialog
       ref={dialog}
       aria-labelledby={title ? heading : undefined}
+      data-guide={guide}
       onCancel={close}
     >
       {content}

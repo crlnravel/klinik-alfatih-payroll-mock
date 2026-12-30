@@ -55,6 +55,7 @@ function Adjust({ slip, period, components, preview, close, canDirectory }) {
   return (
     <Form
       title={slip.name}
+      guide="adjust"
       submit="Simpan"
       close={close}
       onSave={async () => {
@@ -311,6 +312,7 @@ export default function Payroll({ data, canWrite, canSlips, canDirectory }) {
       {dialog === 'final' && (
         <Form
           title="Finalisasi periode"
+          guide="final"
           submit={sendsNow ? 'Finalisasi dan kirim' : 'Finalisasi'}
           disabled={!!missing.length}
           close={close}

@@ -204,6 +204,7 @@ export default function Directory({ page, data, canAccounts }) {
           editing && (
             <Form
               close={close}
+              guide="position"
               title={editing.id ? 'Ubah jabatan' : 'Tambah jabatan'}
               submit="Simpan"
               onSave={async (f) => {
@@ -357,6 +358,7 @@ export default function Directory({ page, data, canAccounts }) {
         editing && (
           <Form
             title="Tambah karyawan"
+            guide="employee"
             close={close}
             submit="Simpan dan isi gaji"
             onSave={async (f) => {
@@ -513,6 +515,7 @@ function Employee({ person, data, positions, canAccounts }) {
     <>
       <Form
         key={data.tab}
+        guide={gaji ? 'salary' : undefined}
         submit="Simpan"
         hideSubmit
         onSave={async (f) => {
