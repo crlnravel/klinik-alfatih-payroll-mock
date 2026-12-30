@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { pool } from '../../lib/db.mjs'
 import { currentUser, cookieName, can } from '../../lib/auth.mjs'
@@ -15,6 +15,20 @@ export async function generateMetadata({ params }) {
 }
 export default async function Page({ params, searchParams }) {
   const { path = [] } = await params
+  // Signing in only works over HTTPS, so send plain HTTP visitors there.
+  const site = process.env.APP_ORIGIN
+  if (
+    site?.startsWith('https://') &&
+    (await headers()).get('x-forwarded-proto') === 'http'
+  ) {
+    const search = new URLSearchParams(await searchParams)
+    redirect(
+      site +
+        '/' +
+        path.map(encodeURIComponent).join('/') +
+        (search.size ? '?' + search : ''),
+    )
+  }
   const user = await currentUser(pool, (await cookies()).get(cookieName)?.value)
   if (!user) {
     if (path[0] !== 'login') redirect('/login')

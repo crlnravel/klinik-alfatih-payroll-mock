@@ -7,6 +7,8 @@ export default {
         source: '/:path*',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
+          // Browsers ignore this over plain HTTP, so local development is unaffected.
+          { key: 'Strict-Transport-Security', value: 'max-age=15552000' },
           {
             key: 'Content-Security-Policy',
             value:

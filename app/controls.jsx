@@ -18,10 +18,16 @@ export async function post(action, body = {}) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+  }).catch(() => {
+    throw Error('Tidak dapat terhubung. Periksa internet lalu coba lagi.')
   })
   if (response.status === 401 && action !== 'login') location.assign('/login')
-  const result = await response.json()
-  if (!response.ok) throw Error(result.error || 'Permintaan gagal.')
+  // A proxy error page is not JSON.
+  const result = await response.json().catch(() => null)
+  if (!response.ok || !result)
+    throw Error(
+      result?.error || 'Server sedang bermasalah. Coba lagi sebentar lagi.',
+    )
   return result
 }
 export function Pick({

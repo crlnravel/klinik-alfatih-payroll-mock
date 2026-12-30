@@ -42,11 +42,13 @@ export async function POST(request, { params }) {
   try {
     const origin = process.env.APP_ORIGIN
     check(
-      origin &&
-        request.headers.get('origin') === origin &&
-        request.headers.get('content-type')?.split(';')[0] ===
-          'application/json',
-      'Permintaan ditolak.',
+      origin && request.headers.get('origin') === origin,
+      `Alamat halaman ini tidak sesuai. Buka ${origin} lalu coba lagi.`,
+      403,
+    )
+    check(
+      request.headers.get('content-type')?.split(';')[0] === 'application/json',
+      'Data tidak terkirim dengan benar. Muat ulang halaman lalu coba lagi.',
       403,
     )
     check(Number(request.headers.get('content-length') || 0) <= 1048576)

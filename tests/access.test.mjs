@@ -332,11 +332,15 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
   await t.test('anonymous and wrong origin', async () => {
     assert.equal((await get('/accounts')).status, 307)
     assert.equal((await send('position', { name: 'Any' })).status, 401)
-    assert.equal(
-      (await send('position', { name: 'Any' }, owner, 'https://other.invalid'))
-        .status,
-      403,
+    const elsewhere = await send(
+      'position',
+      { name: 'Any' },
+      owner,
+      'https://other.invalid',
     )
+    assert.equal(elsewhere.status, 403)
+    // The message names the address that does work.
+    assert((await elsewhere.json()).error.includes(origin))
     assert.equal((await get('/schema')).status, 401)
     assert.equal(
       (await send('login', { email: admin.email, password: 'wrong' })).status,
