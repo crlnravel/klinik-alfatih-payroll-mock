@@ -101,12 +101,12 @@ const tasks = [
   },
 ]
 
-// Extra room around the hole: it closes in on what to click three times, then
-// rests. That keeps the movement under five seconds.
+// Extra room around the hole as it closes in on something. Three rounds at most,
+// which keeps the movement under five seconds.
 const PULSE = 1400
-function closing(elapsed) {
+function closing(elapsed, rounds) {
   if (
-    elapsed > PULSE * 3 ||
+    elapsed > PULSE * rounds ||
     matchMedia('(prefers-reduced-motion: reduce)').matches
   )
     return 0
@@ -130,7 +130,9 @@ export default function Tour({ user, page, allowed }) {
   const card = useRef(null),
     spot = useRef(null),
     blocks = useRef([]),
-    looked = useRef(null)
+    looked = useRef(null),
+    // The step whose highlight inside a dialog or form has been used up.
+    quiet = useRef(null)
   const can = (permission) =>
     user.role === 'SUPER_ADMIN' || user.permissions.includes(permission)
   const mine = tasks.filter(
@@ -157,18 +159,47 @@ export default function Tour({ user, page, allowed }) {
     try {
       localStorage.setItem(seen, '1')
     } catch {}
+    quiet.current = null
     keep({ i: 0 })
   }
-  function end() {
-    if (view?.mode === 'dialog') closeDialog()
-    keep(null)
-  }
+  const end = () => keep(null)
   const address = (task) =>
     task.at.startsWith('employees/detail')
       ? state.person
         ? `/employees/${state.person}?tab=gaji`
         : '/employees'
       : '/' + task.at
+
+  // In a dialog or form the highlight is shown once: as soon as the person
+  // starts on it, it gets out of the way.
+  useEffect(() => {
+    if (view?.mode !== 'hint') return
+    // A dialog focuses its first field by itself, which must not count.
+    card.current?.focus({ preventScroll: true })
+    const start = (event) => {
+      if (card.current?.contains(event.target)) return
+      quiet.current = state.i
+    }
+    // Tabbing past the card goes on to what it was pointing at.
+    const tab = (event) => {
+      const last = [...(card.current?.querySelectorAll('button') || [])].at(-1)
+      if (event.key !== 'Tab' || event.shiftKey || event.target !== last) return
+      const next =
+        view.target?.querySelector('input, textarea') ||
+        view.host.querySelector('button, input')
+      if (!next) return
+      event.preventDefault()
+      next.focus()
+    }
+    document.addEventListener('pointerdown', start, true)
+    document.addEventListener('focusin', start)
+    document.addEventListener('keydown', tab)
+    return () => {
+      document.removeEventListener('pointerdown', start, true)
+      document.removeEventListener('focusin', start)
+      document.removeEventListener('keydown', tab)
+    }
+  }, [view])
 
   useEffect(() => {
     if (state) return
@@ -229,16 +260,26 @@ export default function Tour({ user, page, allowed }) {
               button: 'go',
             }
       }
+      const hint = (host, target, button) =>
+        quiet.current === state.i
+          ? { mode: 'quiet' }
+          : { mode: 'hint', host, target, button, text: task.inside }
+      const field = (box) =>
+        box
+          .querySelector('input:not([type=hidden], [type=checkbox]), textarea')
+          ?.closest('.field')
       if (task.dialog) {
         const box = shown(task.dialog)
         if (box) {
           looked.current = state.i
-          return {
-            mode: 'dialog',
-            slot: box.querySelector('.tour-slot'),
-            text: task.inside,
-            button: task.optional && 'next',
-          }
+          // A dialog to check gets a Lanjut; one to fill points at its field.
+          return task.optional
+            ? hint(
+                box,
+                box.querySelector('.warning') || box.querySelector('.cards'),
+                'next',
+              )
+            : hint(box, field(box))
         }
         // A dialog only meant to be read has been closed.
         if (task.optional && looked.current === state.i) return forward()
@@ -248,14 +289,7 @@ export default function Tour({ user, page, allowed }) {
       }
       if (task.form) {
         const form = shown(task.form)
-        return (
-          form && {
-            mode: 'form',
-            target: form,
-            slot: form.querySelector('.tour-slot'),
-            text: task.inside,
-          }
-        )
+        return form && hint(document.body, field(form))
       }
       const target = shown(task.read)
       return {
@@ -291,9 +325,13 @@ export default function Tour({ user, page, allowed }) {
       if (!box) return
       const height = box.offsetHeight,
         width = box.offsetWidth
-      let y = bottom + 14
-      if (y + height > innerHeight - 12) y = top - height - 14
-      if (y < 12) y = innerHeight - height - 12
+      // Beside a field, sit above it so the next fields stay in view.
+      const above = top - height - 14,
+        below = bottom + 14
+      let y = last.mode === 'hint' ? above : below
+      if (y < 12 || y + height > innerHeight - 12)
+        y = y === above ? below : above
+      if (y < 12 || y + height > innerHeight - 12) y = innerHeight - height - 12
       const x = Math.max(12, Math.min(left, innerWidth - width - 12))
       box.style.left = x + 'px'
       box.style.top = y + 'px'
@@ -302,7 +340,7 @@ export default function Tour({ user, page, allowed }) {
       const next = decide()
       // Nothing to point at while a page is still arriving.
       if (next) {
-        const changed = ['mode', 'text', 'button', 'slot', 'target'].some(
+        const changed = ['mode', 'text', 'button', 'host', 'target'].some(
           (name) => next[name] !== last[name],
         )
         if (changed) {
@@ -316,9 +354,10 @@ export default function Tour({ user, page, allowed }) {
             const tall = next.target.offsetHeight > innerHeight / 2
             next.target.scrollIntoView({ block: tall ? 'start' : 'center' })
           }
-          // A card with its own button is for reading, so the hole stays put.
-          const act = next.mode === 'spot' && !next.button
-          place(next.target, act ? closing(performance.now() - since) : 0)
+          // Three rounds on something to click, one on a field, none on
+          // something that is only read.
+          const rounds = next.mode === 'hint' ? 1 : next.button ? 0 : 3
+          place(next.target, closing(performance.now() - since, rounds))
         }
       }
       frame = requestAnimationFrame(tick)
@@ -327,7 +366,7 @@ export default function Tour({ user, page, allowed }) {
     return () => cancelAnimationFrame(frame)
   }, [state, page])
 
-  if (!state || !view) return null
+  if (!state || !view || view.mode === 'quiet') return null
   const task = mine[state.i],
     final = state.i === mine.length - 1
   const content = (
@@ -360,7 +399,7 @@ export default function Tour({ user, page, allowed }) {
             type="button"
             className="btn btn-sm btn-primary"
             onClick={() => {
-              if (view.mode === 'dialog') closeDialog()
+              if (task.dialog) closeDialog()
               forward()
             }}
           >
@@ -371,41 +410,55 @@ export default function Tour({ user, page, allowed }) {
       </div>
     </>
   )
-  // Blocks everything but the thing to use; it stays clickable and typeable.
-  const shade = view.target && (
-    <>
-      {[0, 1, 2, 3].map((i) => (
-        <div
-          key={i}
-          className="tour-block"
-          ref={(element) => {
-            blocks.current[i] = element
-          }}
-        />
-      ))}
-      <div className="tour-spot" ref={spot} />
-    </>
+  const beside = view.mode === 'spot' || view.mode === 'hint'
+  const bubble = (
+    <div
+      className={'tour tour-' + (beside ? 'card' : 'float')}
+      ref={beside ? card : undefined}
+      tabIndex={-1}
+      role="dialog"
+      aria-label={task.title}
+    >
+      {content}
+    </div>
   )
-  // Inside a dialog or form the hint sits in the form, clear of its fields.
-  if (view.mode === 'dialog' || view.mode === 'form')
-    return (
-      <>
-        {view.mode === 'form' && createPortal(shade, document.body)}
-        {view.slot &&
-          createPortal(<div className="tour">{content}</div>, view.slot)}
-      </>
+  // A highlight that blocks nothing. As a popover it can sit over an open
+  // dialog while still belonging to it, so it stays usable.
+  if (view.mode === 'hint') {
+    if (!view.host.isConnected) return null
+    return createPortal(
+      <div
+        className="tour-layer"
+        popover="manual"
+        ref={(element) => {
+          if (element?.isConnected && !element.matches(':popover-open'))
+            element.showPopover?.()
+        }}
+      >
+        <div className="tour-spot" ref={spot} />
+        {bubble}
+      </div>,
+      view.host,
     )
+  }
   return createPortal(
     <>
-      {view.mode === 'spot' && shade}
-      <div
-        className={'tour tour-' + (view.mode === 'spot' ? 'card' : 'float')}
-        ref={view.mode === 'spot' ? card : undefined}
-        role="dialog"
-        aria-label={task.title}
-      >
-        {content}
-      </div>
+      {view.mode === 'spot' && view.target && (
+        // Blocks everything but the thing to click.
+        <>
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="tour-block"
+              ref={(element) => {
+                blocks.current[i] = element
+              }}
+            />
+          ))}
+          <div className="tour-spot" ref={spot} />
+        </>
+      )}
+      {bubble}
     </>,
     document.body,
   )

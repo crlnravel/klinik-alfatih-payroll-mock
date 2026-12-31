@@ -234,7 +234,6 @@ export function Form({
       data-guide={close ? undefined : guide}
     >
       {title && <h2 id={heading}>{title}</h2>}
-      {guide && <div className="tour-slot" />}
       {children}
       {error && (
         <p className="error" role="alert">

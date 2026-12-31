@@ -2769,14 +2769,27 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
   right: 12px;
   bottom: 12px;
 }
-.tour-slot:empty {
-  display: none;
+/* A see-through layer over the page or an open dialog. */
+.tour-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  color: inherit;
+  pointer-events: none;
 }
-.tour-slot .tour {
-  gap: 6px;
-  padding: 12px 14px;
-  border: 2px solid var(--ink);
-  margin-bottom: 4px;
+.tour-layer .tour {
+  pointer-events: auto;
+}
+.tour:focus-visible {
+  outline: none;
 }
 .tour h2 {
   font-size: 1.0625rem;
