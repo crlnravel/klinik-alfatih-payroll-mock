@@ -43,6 +43,7 @@ export default function Icon({ name }) {
 export const iconFor = (label) =>
   [
     [/^Hapus/, 'trash'],
+    [/^Lanjut/, 'next'],
     [/kirim/i, 'send'],
     [/^(Tambah|Buat)/, 'plus'],
     [/^Finalisasi/, 'lock'],

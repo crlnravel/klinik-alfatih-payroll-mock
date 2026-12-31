@@ -203,6 +203,7 @@ export function Form({
   disabled = false,
   hideSubmit = false,
   guide,
+  back,
 }) {
   const dialog = useRef(null)
   const heading = useId()
@@ -219,7 +220,9 @@ export function Form({
     try {
       const fields = Object.fromEntries(new FormData(e.currentTarget))
       const next = await onSave(fields)
-      if (next) location.assign(next)
+      // false: nothing was saved yet, so stay here.
+      if (next === false) setBusy(false)
+      else if (next) location.assign(next)
       else location.reload()
     } catch (err) {
       setError(err.message)
@@ -246,6 +249,19 @@ export function Form({
             <button className="btn" type="button" onClick={close}>
               <Icon name="x" />
               <span>{submit ? 'Batal' : 'Tutup'}</span>
+            </button>
+          )}
+          {back && (
+            <button
+              className="btn step-back"
+              type="button"
+              onClick={() => {
+                setError('')
+                back()
+              }}
+            >
+              <Icon name="back" />
+              <span>Kembali</span>
             </button>
           )}
           {submit && (

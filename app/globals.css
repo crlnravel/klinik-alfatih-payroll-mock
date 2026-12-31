@@ -3191,3 +3191,54 @@ html[data-contrast] body {
 html[data-contrast] main a:not(.btn, .subnav a) {
   text-decoration: underline;
 }
+
+/* Adding a karyawan, one part at a time */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  counter-increment: step;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--line);
+  color: var(--quiet);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.steps li::before {
+  content: counter(step) '. ';
+}
+.steps li[aria-current] {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+.workspace .wizard .employee-fields fieldset {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+.workspace .wizard .employee-fields fieldset[hidden] {
+  display: none;
+}
+/* The step list already names the part; screen readers still get the legend. */
+.wizard .employee-fields legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Cancel on the left; back and forward together on the right. */
+.editor .dialog-actions > .step-back {
+  margin-left: auto;
+}
+.editor .dialog-actions > .step-back + .btn-primary {
+  margin-left: 0;
+}

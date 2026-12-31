@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { parse } from 'csv-parse/browser/esm/sync'
@@ -59,7 +59,6 @@ function Import({ positions, close }) {
         if (
           !position ||
           !status ||
-          !row.kode ||
           !row.nama ||
           !row.email ||
           !row.bank ||
@@ -356,28 +355,67 @@ export default function Directory({ page, data, canAccounts }) {
         <Import positions={positions} close={close} />
       ) : (
         editing && (
-          <Form
-            title="Tambah karyawan"
-            guide="employee"
-            close={close}
-            submit="Simpan dan isi gaji"
-            onSave={async (f) => {
-              const { id } = await post('employee', {
-                ...f,
-                is_active: !!f.active,
-              })
-              return `/employees/${id}?tab=gaji`
-            }}
-          >
-            <EmployeeFields person={editing} positions={positions} />
-          </Form>
+          <AddEmployee person={editing} positions={positions} close={close} />
         )
       )}
     </>
   )
 }
 
-function EmployeeFields({ person, positions, account }) {
+const steps = ['Identitas', 'Kepegawaian', 'Rekening']
+
+// A new person is filled in one part at a time and saved at the end. The parts
+// not on screen are disabled, so only the visible one is checked and read.
+function AddEmployee({ person, positions, close }) {
+  const [step, setStep] = useState(0)
+  const answers = useRef([]),
+    body = useRef(null)
+  const last = step === steps.length - 1
+  useEffect(() => {
+    if (step)
+      body.current
+        .querySelector('fieldset:not([hidden]) :is(input.input, button)')
+        ?.focus()
+  }, [step])
+  return (
+    <Form
+      title="Tambah karyawan"
+      guide="employee"
+      close={close}
+      submit={last ? 'Simpan dan isi gaji' : 'Lanjut'}
+      back={step ? () => setStep(step - 1) : undefined}
+      onSave={async (fields) => {
+        if (step === 1 && !fields.position) throw Error('Pilih jabatan.')
+        answers.current[step] = fields
+        if (!last) {
+          setStep(step + 1)
+          return false
+        }
+        const all = Object.assign({}, ...answers.current)
+        const { id } = await post('employee', {
+          ...all,
+          is_active: !!all.active,
+        })
+        return `/employees/${id}?tab=gaji`
+      }}
+    >
+      <ol className="steps">
+        {steps.map((name, i) => (
+          <li key={name} aria-current={i === step ? 'step' : undefined}>
+            {name}
+          </li>
+        ))}
+      </ol>
+      <div className="wizard" ref={body}>
+        <EmployeeFields person={person} positions={positions} step={step} />
+      </div>
+    </Form>
+  )
+}
+
+function EmployeeFields({ person, positions, account, step }) {
+  const part = (n) =>
+    step === undefined ? {} : { hidden: step !== n, disabled: step !== n }
   const [position, setPosition] = useState(person.position || ''),
     [status, setStatus] = useState(person.status),
     [number, setNumber] = useState(person.number || '')
@@ -385,10 +423,9 @@ function EmployeeFields({ person, positions, account }) {
   const need = (key) => !person.id || !!person[key]
   return (
     <div className="employee-fields">
-      <fieldset>
+      <fieldset {...part(0)}>
         <legend>Identitas dan kontak</legend>
         <div className="grid2">
-          <Input name="code" label="Kode" initial={person.code} />
           <Input name="name" label="Nama" initial={person.name} />
           <Input
             name="email"
@@ -405,7 +442,7 @@ function EmployeeFields({ person, positions, account }) {
           {account}
         </div>
       </fieldset>
-      <fieldset>
+      <fieldset {...part(1)}>
         <legend>Kepegawaian</legend>
         <div className="grid2">
           {Object.keys(positions).length ? (
@@ -449,7 +486,7 @@ function EmployeeFields({ person, positions, account }) {
           </label>
         </div>
       </fieldset>
-      <fieldset>
+      <fieldset {...part(2)}>
         <legend>Rekening bank</legend>
         <div className="grid2">
           <Input

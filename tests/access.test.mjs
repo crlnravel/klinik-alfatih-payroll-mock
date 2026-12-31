@@ -529,6 +529,20 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
         409,
       )
       assert.equal((await send('employee', staff, manage)).status, 200)
+      // Without a number the next one is given, and an edit keeps it.
+      const { code, ...rest } = staff
+      const unnumbered = { ...rest, name: 'Next', email: 'next@example.com' }
+      const added = await (await send('employee', unnumbered, manage)).json()
+      const edited = { ...unnumbered, id: added.id }
+      assert.equal((await send('employee', edited, manage)).status, 200)
+      assert.equal(
+        (
+          await sql.query('SELECT employee_code FROM employees WHERE id=$1', [
+            added.id,
+          ])
+        ).rows[0].employee_code,
+        'KAF-028',
+      )
       assert.match(await (await get('/employees', manage)).text(), /001001/)
     },
   )

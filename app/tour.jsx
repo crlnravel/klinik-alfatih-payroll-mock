@@ -33,7 +33,7 @@ const tasks = [
     open: primary,
     click: 'Klik Tambah karyawan.',
     dialog: 'dialog[data-guide=employee]',
-    inside: 'Isi datanya, lalu klik Simpan dan isi gaji.',
+    inside: 'Isi tiap langkah, lalu klik Simpan dan isi gaji.',
   },
   {
     title: 'Isi gaji tetap',
