@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, useLayoutEffect } from 'react'
 import Icon, { iconFor } from './icons'
 
 export const statusNames = {
@@ -305,6 +305,17 @@ export function List({ items, headers, render, unit, pagination, empty }) {
   const current = pagination?.current ?? (Math.min(pages, page) || 1)
   const start = (current - 1) * 10
   const ref = useRef(null)
+  // The tutorial asks for the page holding the person it points at.
+  useEffect(() => {
+    const show = ({ detail }) => {
+      const at = items.findIndex(
+        (item) => String(item.employee) === String(detail),
+      )
+      if (at >= 0) setPage(Math.floor(at / 10) + 1)
+    }
+    window.addEventListener('tour:find', show)
+    return () => window.removeEventListener('tour:find', show)
+  }, [items])
   function go(n) {
     if (pagination) return pagination.go(n)
     setPage(n)
@@ -512,18 +523,72 @@ export function Empty({ title, children }) {
     </div>
   )
 }
-export function Amounts({ components, values }) {
+// Rupiah typed as digits and shown with thousands separators. The form sends
+// the plain digits; an empty box means nothing.
+export function MoneyInput({ label, name, initial, onValue }) {
+  const [digits, set] = useState(() => String(Number(initial) || ''))
+  const input = useRef(null),
+    caret = useRef(null)
+  // Put the cursor back after the same digit it followed before formatting.
+  useLayoutEffect(() => {
+    if (caret.current === null) return
+    const text = input.current.value
+    let at = 0,
+      seen = 0
+    while (at < text.length && seen < caret.current)
+      if (/\d/.test(text[at++])) seen++
+    input.current.setSelectionRange(at, at)
+    caret.current = null
+  })
+  function change(event) {
+    const { value, selectionStart } = event.target
+    let raw = value.replace(/\D/g, ''),
+      before = value.slice(0, selectionStart).replace(/\D/g, '').length
+    // Backspace over a separator removes the digit in front of it.
+    if (
+      raw === digits &&
+      before &&
+      event.nativeEvent.inputType === 'deleteContentBackward'
+    ) {
+      raw = raw.slice(0, before - 1) + raw.slice(before)
+      before--
+    }
+    const zeros = raw.length - raw.replace(/^0+/, '').length
+    const next = raw.slice(zeros, zeros + 13)
+    caret.current = Math.max(0, before - zeros)
+    set(next)
+    onValue?.(next)
+  }
+  return (
+    <label className="field">
+      {label}
+      <span className="money">
+        <span aria-hidden="true">Rp</span>
+        <input
+          ref={input}
+          className="input"
+          data-field={name}
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="0"
+          value={digits ? Number(digits).toLocaleString('id-ID') : ''}
+          onChange={change}
+        />
+      </span>
+      <input type="hidden" name={name} value={digits || 0} />
+    </label>
+  )
+}
+export function Amounts({ components, values, onValue }) {
   return (
     <div className="grid2">
       {components.map((c) => (
-        <Input
+        <MoneyInput
           key={c.id}
           name={'component-' + c.id}
           label={c.name}
-          initial={values?.[c.id] || 0}
-          type="number"
-          min="0"
-          max="9999999999999"
+          initial={values?.[c.id]}
+          onValue={(value) => onValue?.(c.id, value)}
         />
       ))}
     </div>

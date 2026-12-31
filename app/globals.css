@@ -1801,14 +1801,6 @@ dialog::backdrop {
     overflow-wrap: anywhere;
   }
 }
-.number-input {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.number-input .btn {
-  height: 44px;
-}
 
 .menu-trigger svg,
 .menu-groups .operational {
@@ -3241,4 +3233,23 @@ html[data-contrast] main a:not(.btn, .subnav a) {
 }
 .editor .dialog-actions > .step-back + .btn-primary {
   margin-left: 0;
+}
+
+/* Rupiah inputs */
+.money {
+  position: relative;
+  display: block;
+}
+.money > span {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--quiet);
+  pointer-events: none;
+}
+.money .input {
+  width: 100%;
+  padding-left: 46px;
+  font-variant-numeric: tabular-nums;
 }

@@ -417,8 +417,7 @@ function EmployeeFields({ person, positions, account, step }) {
   const part = (n) =>
     step === undefined ? {} : { hidden: step !== n, disabled: step !== n }
   const [position, setPosition] = useState(person.position || ''),
-    [status, setStatus] = useState(person.status),
-    [number, setNumber] = useState(person.number || '')
+    [status, setStatus] = useState(person.status)
   // Older records may have no bank details yet; don't block saving them.
   const need = (key) => !person.id || !!person[key]
   return (
@@ -495,22 +494,14 @@ function EmployeeFields({ person, positions, account, step }) {
             label="Bank"
             initial={person.bank}
           />
-          <div className="field">
-            <label htmlFor="account-number">Nomor rekening</label>
-            <div className="number-input">
-              <input
-                id="account-number"
-                className="input"
-                name="number"
-                required={need('number')}
-                inputMode="numeric"
-                pattern="[0-9]+"
-                value={number}
-                onChange={(e) => setNumber(e.target.value)}
-              />
-              {number && <Copy value={number} />}
-            </div>
-          </div>
+          <Input
+            name="number"
+            label="Nomor rekening"
+            required={need('number')}
+            inputMode="numeric"
+            pattern="[0-9]+"
+            initial={person.number}
+          />
           <Input
             name="holder"
             required={need('holder')}
@@ -595,13 +586,7 @@ function Employee({ person, data, positions, canAccounts }) {
                 'Bersih tetap': rupiah(total('EARNING') - total('DEDUCTION')),
               }}
             />
-            <div
-              className="employee-fields"
-              onInput={(e) => {
-                const id = e.target.name?.replace('component-', '')
-                if (id) setAmounts({ ...amounts, [id]: e.target.value })
-              }}
-            >
+            <div className="employee-fields">
               {[
                 ['EARNING', 'Pendapatan'],
                 ['DEDUCTION', 'Potongan'],
@@ -611,6 +596,9 @@ function Employee({ person, data, positions, canAccounts }) {
                   <Amounts
                     components={fixed.filter((c) => c.type === type)}
                     values={person.amounts}
+                    onValue={(id, value) =>
+                      setAmounts((old) => ({ ...old, [id]: value }))
+                    }
                   />
                 </fieldset>
               ))}

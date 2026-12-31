@@ -6,7 +6,7 @@ import {
   Head,
   Pick,
   Form,
-  Input,
+  MoneyInput,
   List,
   Search,
   FilterMenu,
@@ -75,16 +75,12 @@ function Adjust({ slip, period, components, preview, close, canDirectory }) {
       />
       <div className="grid2">
         {monthly.map((c) => (
-          <Input
+          <MoneyInput
             key={c.id}
             name={'component-' + c.id}
             label={c.name}
-            type="number"
-            min="0"
-            max="9999999999999"
             initial={values[c.id]}
-            onFocus={(e) => e.target.select()}
-            onChange={(e) => set({ ...values, [c.id]: e.target.value })}
+            onValue={(value) => set({ ...values, [c.id]: value })}
           />
         ))}
       </div>
@@ -283,6 +279,7 @@ export default function Payroll({ data, canWrite, canSlips, canDirectory }) {
               return (
                 <tr
                   key={p.id}
+                  data-employee={p.employee}
                   className={'record' + (editable ? ' editable' : '')}
                   onClick={() => open(p)}
                 >

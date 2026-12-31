@@ -50,6 +50,8 @@ const tasks = [
     title: 'Lembur dan jasa layanan',
     need: 'write',
     done: 'adjust',
+    // Points at the row of whoever step two added.
+    person: true,
     at: 'payroll',
     via: 'header nav a[href="/payroll"]',
     go: 'Klik Penggajian.',
@@ -283,7 +285,16 @@ export default function Tour({ user, page, allowed }) {
         }
         // A dialog only meant to be read has been closed.
         if (task.optional && looked.current === state.i) return forward()
-        const opener = shown(task.open)
+        let opener
+        if (task.person && state.person) {
+          opener = shown(`tr.editable[data-employee="${state.person}"]`)
+          // Their row may be on a later page of the list.
+          if (!opener)
+            window.dispatchEvent(
+              new CustomEvent('tour:find', { detail: state.person }),
+            )
+        }
+        opener ||= shown(task.open)
         if (opener) return { mode: 'spot', target: opener, text: task.click }
         return { mode: 'float', text: task.miss || task.go, button: 'next' }
       }
