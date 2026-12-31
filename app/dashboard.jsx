@@ -19,7 +19,7 @@ import Directory from './directory'
 import Payroll from './payroll'
 import History from './history'
 import Recap from './recap'
-import MailPreview from './mail-preview'
+import SlipPreview from './slip'
 import Roles from './roles'
 import { rights } from '../lib/permissions.mjs'
 
@@ -670,7 +670,7 @@ function SlipSettings({ data }) {
       </Head>
       {message && <p role="status">{message}</p>}
       {draft && (
-        <MailPreview
+        <SlipPreview
           settings={draft}
           components={data.components}
           person={person}
@@ -749,25 +749,25 @@ export default function Dashboard({ user, page, data, allowed }) {
         Lewati ke konten
       </a>
       <Header page={page} user={user} allowed={allowed} />
-      <Tour
-        user={user}
-        allowed={allowed}
-        page={
-          data.detail
-            ? page + '/detail' + (data.tab === 'gaji' ? '?tab=gaji' : '')
-            : page
-        }
-      />
+      <Tour user={user} allowed={allowed} page={page} />
       <main
         id="konten"
         tabIndex={-1}
-        key={[page, data.detail, data.tab, data.selected?.key].join()}
+        // A karyawan opens in a drawer, so the list behind it stays as it was.
+        key={[
+          page,
+          page !== 'employees' && data.detail,
+          data.selected?.key,
+        ].join()}
         className={
           'main workspace ' + (page === 'accounts/activity' ? 'activity' : page)
         }
       >
-        {data.detail && <Breadcrumbs page={page} person={data.people[0]} />}
-        {!data.detail && <Subnav page={page} allowed={allowed} />}
+        {page === 'accounts' && data.detail ? (
+          <Breadcrumbs person={data.people[0]} />
+        ) : (
+          <Subnav page={page} allowed={allowed} />
+        )}
         {page === 'accounts/roles' && <Roles roles={data.roles} />}
         {page === 'accounts/activity' && <Activity data={data} />}
         {page === 'accounts' &&
@@ -794,6 +794,7 @@ export default function Dashboard({ user, page, data, allowed }) {
             page={page}
             data={data}
             canAccounts={allowed.includes('accounts')}
+            canPay={allowed.includes('payroll')}
           />
         )}
         {page === 'payroll' && (
@@ -809,19 +810,14 @@ export default function Dashboard({ user, page, data, allowed }) {
   )
 }
 
-function Breadcrumbs({ page, person }) {
-  const account = page === 'accounts'
+function Breadcrumbs({ person }) {
   return (
     <nav className="crumbs" aria-label="Jejak navigasi">
       <ol>
         <li>
-          <Link href={'/' + page}>
-            {account ? 'Daftar akun' : 'Daftar karyawan'}
-          </Link>
+          <Link href="/accounts">Daftar akun</Link>
         </li>
-        <li aria-current="page">
-          {account ? person.employee_code : person.code}
-        </li>
+        <li aria-current="page">{person.employee_code}</li>
       </ol>
     </nav>
   )

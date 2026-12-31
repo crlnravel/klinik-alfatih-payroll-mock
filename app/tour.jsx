@@ -17,7 +17,7 @@ const tasks = [
     via: '.subnav a[href="/positions"]',
     go: 'Buka tab Jabatan.',
     goLabel: 'Buka Jabatan',
-    open: primary,
+    open: () => primary,
     click: 'Klik Tambah jabatan.',
     dialog: 'dialog[data-guide=position]',
     inside: 'Isi nama jabatan, lalu klik Simpan.',
@@ -30,7 +30,7 @@ const tasks = [
     via: '.subnav a[href="/employees"]',
     go: 'Buka tab Daftar karyawan.',
     goLabel: 'Buka Daftar karyawan',
-    open: primary,
+    open: () => primary,
     click: 'Klik Tambah karyawan.',
     dialog: 'dialog[data-guide=employee]',
     inside: 'Isi tiap langkah, lalu klik Simpan dan isi gaji.',
@@ -38,28 +38,29 @@ const tasks = [
   {
     title: 'Isi gaji tetap',
     need: 'directory',
+    also: 'payroll',
     done: 'salary',
-    at: 'employees/detail?tab=gaji',
-    via: '.subnav a[href$="tab=gaji"]',
-    go: 'Buka tab Gaji.',
-    goLabel: 'Buka tab Gaji',
-    form: 'form[data-guide=salary]',
+    at: 'payroll',
+    via: 'header nav a[href="/payroll"]',
+    go: 'Klik Penggajian.',
+    goLabel: 'Buka slip gaji',
+    // Selectors that take an id point at whoever step two added.
+    open: (id) => `tr[data-employee${id}] .row-open`,
+    click: 'Klik nama karyawan.',
+    dialog: 'dialog:has(form[data-guide=salary])',
     inside: 'Isi gaji pokok dan tunjangan, lalu klik Simpan.',
+    miss: 'Bulan ini sudah final. Gaji tetap diisi di bulan yang belum final.',
   },
   {
     title: 'Lembur dan jasa layanan',
     need: 'write',
     done: 'adjust',
-    // Points at the row of whoever step two added.
-    person: true,
     at: 'payroll',
     via: 'header nav a[href="/payroll"]',
     go: 'Klik Penggajian.',
     goLabel: 'Buka slip gaji',
-    open: '.tablewrap:has(tr.editable)',
-    click: 'Klik baris karyawan.',
-    dialog: 'dialog[data-guide=adjust]',
-    inside: 'Isi angka bulan ini, lalu klik Simpan.',
+    form: (id) => `tr.editable[data-employee${id}]`,
+    inside: 'Isi uang lembur, lalu tekan Enter. Angkanya langsung tersimpan.',
     miss: 'Bulan ini sudah final. Angkanya diisi lagi bulan depan.',
   },
   {
@@ -70,13 +71,13 @@ const tasks = [
     via: 'header nav a[href="/payroll"]',
     go: 'Klik Penggajian.',
     goLabel: 'Buka slip gaji',
-    open: '[data-tour=finalize]',
-    click: 'Klik tombol finalisasi untuk memeriksa.',
-    dialog: 'dialog[data-guide=final]',
+    open: () => '[data-tour=finalize]',
+    click: 'Klik Tinjau & finalisasi.',
+    dialog: '[data-guide=final]',
     // Finalizing can't be undone, so looking is enough to move on.
     optional: true,
     inside:
-      'Periksa isinya. Konfirmasi tidak dapat dibatalkan, jadi klik Lanjut jika belum siap.',
+      'Periksa slip tiap karyawan. Finalisasi tidak dapat dibatalkan, jadi klik Lanjut jika belum siap.',
     miss: 'Bulan ini sudah final.',
   },
   {
@@ -120,11 +121,6 @@ const shown = (selector) =>
   [...document.querySelectorAll(selector)].find(
     (element) => element.getClientRects().length,
   )
-const closeDialog = () =>
-  document
-    .querySelector('main dialog[open] .dialog-actions button[type=button]')
-    ?.click()
-
 export default function Tour({ user, page, allowed }) {
   const router = useRouter()
   const [state, setState] = useState(null),
@@ -138,7 +134,10 @@ export default function Tour({ user, page, allowed }) {
   const can = (permission) =>
     user.role === 'SUPER_ADMIN' || user.permissions.includes(permission)
   const mine = tasks.filter(
-    (task) => can(task.need) && !(task.unless && can(task.unless)),
+    (task) =>
+      can(task.need) &&
+      (!task.also || can(task.also)) &&
+      !(task.unless && can(task.unless)),
   )
   const stored = 'tour-state:' + user.id,
     seen = 'main-tour-3:' + user.id
@@ -165,13 +164,6 @@ export default function Tour({ user, page, allowed }) {
     keep({ i: 0 })
   }
   const end = () => keep(null)
-  const address = (task) =>
-    task.at.startsWith('employees/detail')
-      ? state.person
-        ? `/employees/${state.person}?tab=gaji`
-        : '/employees'
-      : '/' + task.at
-
   // In a dialog or form the highlight is shown once: as soon as the person
   // starts on it, it gets out of the way.
   useEffect(() => {
@@ -270,37 +262,36 @@ export default function Tour({ user, page, allowed }) {
         box
           .querySelector('input:not([type=hidden], [type=checkbox]), textarea')
           ?.closest('.field')
+      // The row of whoever step two added, turning to its page if needed.
+      const pointed = (selector) => {
+        if (!state.person) return shown(selector(''))
+        const theirs = shown(selector(`="${state.person}"`))
+        if (!theirs)
+          window.dispatchEvent(
+            new CustomEvent('tour:find', { detail: state.person }),
+          )
+        return theirs || shown(selector(''))
+      }
+      const missed = { mode: 'float', text: task.miss, button: 'next' }
       if (task.dialog) {
         const box = shown(task.dialog)
         if (box) {
           looked.current = state.i
-          // A dialog to check gets a Lanjut; one to fill points at its field.
+          const host = box.closest('dialog') || document.body
+          // A screen to check gets a Lanjut; one to fill points at its field.
           return task.optional
-            ? hint(
-                box,
-                box.querySelector('.warning') || box.querySelector('.cards'),
-                'next',
-              )
-            : hint(box, field(box))
+            ? hint(host, box.querySelector('.warning, .review-people'), 'next')
+            : hint(host, field(box))
         }
-        // A dialog only meant to be read has been closed.
+        // A screen only meant to be read has been left.
         if (task.optional && looked.current === state.i) return forward()
-        let opener
-        if (task.person && state.person) {
-          opener = shown(`tr.editable[data-employee="${state.person}"]`)
-          // Their row may be on a later page of the list.
-          if (!opener)
-            window.dispatchEvent(
-              new CustomEvent('tour:find', { detail: state.person }),
-            )
-        }
-        opener ||= shown(task.open)
+        const opener = pointed(task.open)
         if (opener) return { mode: 'spot', target: opener, text: task.click }
-        return { mode: 'float', text: task.miss || task.go, button: 'next' }
+        return missed
       }
       if (task.form) {
-        const form = shown(task.form)
-        return form && hint(document.body, field(form))
+        const row = pointed(task.form)
+        return row ? hint(document.body, field(row)) : missed
       }
       const target = shown(task.read)
       return {
@@ -399,7 +390,7 @@ export default function Tour({ user, page, allowed }) {
           <button
             type="button"
             className="btn btn-sm btn-primary"
-            onClick={() => router.push(address(task))}
+            onClick={() => router.push('/' + task.at)}
           >
             <Icon name="next" />
             <span>{task.goLabel}</span>
@@ -410,7 +401,6 @@ export default function Tour({ user, page, allowed }) {
             type="button"
             className="btn btn-sm btn-primary"
             onClick={() => {
-              if (task.dialog) closeDialog()
               forward()
             }}
           >

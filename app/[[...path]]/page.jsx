@@ -68,7 +68,7 @@ export default async function Page({ params, searchParams }) {
     detail ? path[1] : null,
     query,
   )
-  if (detail && !data.people.length) notFound()
+  if (detail && !data.people.some((p) => p.id === path[1])) notFound()
   return (
     <Dashboard
       page={page}

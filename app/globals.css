@@ -571,9 +571,6 @@ textarea.input {
   .record td:nth-child(3) {
     grid-area: 1/2/3/3;
   }
-  .main:has(.payroll) .record td.extra {
-    display: none;
-  }
   .main:has(.record)
     :is(table, tbody, tr:not(.record, [hidden]), tr:not(.record) > td) {
     display: block;
@@ -600,19 +597,6 @@ textarea.input {
 }
 .total {
   font-weight: 600;
-}
-@media (max-width: 760px) {
-  .main:has(.payroll) .record td.net:before {
-    content: 'Bersih';
-    display: block;
-    color: var(--quiet);
-    font-size: 0.6875rem;
-    text-align: right;
-  }
-  .main:has(.payroll) .record td.net {
-    font-size: 0.875rem;
-    text-align: right !important;
-  }
 }
 @media (max-width: 355px) {
   .brand {
@@ -2942,27 +2926,6 @@ dialog:has(.change-list, .remove-message) .dialog-actions .btn-primary {
 .record {
   cursor: pointer;
 }
-.main:has(.payroll) .record td:last-child {
-  width: 1%;
-  padding-left: 24px;
-  white-space: nowrap;
-}
-@media (max-width: 760px) {
-  .main:has(.payroll) .record {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .main:has(.payroll) .record td:first-child {
-    grid-area: 1/1;
-  }
-  .main:has(.payroll) .record td.net {
-    grid-area: 1/2;
-  }
-  .main:has(.payroll) .record td:last-child {
-    grid-area: 2/1/3/-1;
-    width: auto;
-    padding: 4px 0 0;
-  }
-}
 
 /* Email preview */
 dialog:has(.mail-preview) {
@@ -3252,4 +3215,316 @@ html[data-contrast] main a:not(.btn, .subnav a) {
   width: 100%;
   padding-left: 46px;
   font-variant-numeric: tabular-nums;
+}
+
+/* Slip gaji: one row per person, this month's amounts typed in place */
+.pay-grid .tablewrap td {
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.pay-grid .tablewrap td.who {
+  white-space: normal;
+  min-width: 170px;
+  text-align: left;
+}
+.pay-grid .row-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  text-align: left;
+}
+.pay-grid .row-open:hover {
+  text-decoration: underline;
+}
+.pay-grid .row-open svg {
+  width: 15px;
+  height: 15px;
+  color: var(--quiet);
+  flex: none;
+}
+.pay-grid .who .badge {
+  margin-top: 4px;
+}
+.pay-grid .field {
+  display: block;
+}
+.pay-grid .money {
+  min-width: 132px;
+}
+.pay-grid .input {
+  height: 40px;
+  text-align: right;
+}
+.pay-grid td.net {
+  font-weight: 600;
+}
+.money-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.save-state {
+  margin-left: auto;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+@media (max-width: 760px) {
+  .pay-grid thead {
+    display: none;
+  }
+  .pay-grid :is(table, tbody) {
+    display: block;
+  }
+  .pay-grid .tablewrap tr.pay-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .pay-grid .tablewrap td {
+    padding: 0;
+    border: 0;
+    font-size: 0.875rem;
+  }
+  .pay-grid .tablewrap td.fixed {
+    display: none;
+  }
+  .pay-grid .tablewrap td.who {
+    min-width: 0;
+  }
+  .pay-grid .tablewrap td.net {
+    grid-area: 1 / 2;
+    text-align: right;
+    font-size: 1rem;
+  }
+  .pay-grid .tablewrap td.monthly .money-label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    display: block;
+    color: var(--quiet);
+    text-align: left;
+  }
+  .pay-grid .money {
+    min-width: 0;
+  }
+  .pay-grid .tablewrap td.state {
+    grid-column: 1 / -1;
+  }
+}
+
+/* When the table has to scroll, the name and the result stay in view. */
+@media (min-width: 761px) {
+  .pay-grid .tablewrap :is(th:first-child, td.who),
+  .pay-grid .tablewrap tr.editable td.net,
+  .pay-grid:has(tr.editable) .tablewrap th:last-child {
+    position: sticky;
+    z-index: 1;
+  }
+  .pay-grid .tablewrap :is(th:first-child, td.who) {
+    left: 0;
+  }
+  .pay-grid .tablewrap tr.editable td.net,
+  .pay-grid:has(tr.editable) .tablewrap th:last-child {
+    right: 0;
+  }
+  .pay-grid .tablewrap :is(td.who, td.net) {
+    background: white;
+  }
+}
+
+/* Review before finalizing */
+.review {
+  display: grid;
+  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.review > * {
+  min-width: 0;
+}
+.review-people {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  max-height: 560px;
+  overflow: auto;
+}
+.review-people button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.review-people button[aria-current] {
+  background: #f0f3f6;
+}
+.review-people small {
+  display: table;
+  margin-top: 2px;
+}
+.review-people b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review-people {
+    max-height: 260px;
+  }
+}
+
+/* Payslip preview */
+.segments {
+  display: inline-flex;
+  justify-self: start;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-control);
+  background: #f3f5f6;
+}
+.segments button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.segments button[aria-pressed='true'] {
+  background: white;
+  font-weight: 600;
+  box-shadow: 0 1px 3px #0000001f;
+}
+.slip-paper {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  box-shadow: 0 8px 24px #0000000f;
+}
+.slip-paper td {
+  font-size: inherit;
+}
+
+/* A panel from the right edge */
+dialog.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(460px, 100%);
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius-panel) 0 0 var(--radius-panel);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.drawer-body {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-height: 100%;
+  padding: 24px;
+}
+.drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.drawer-head h2 {
+  margin: 8px 0 0;
+  font-size: 1.375rem;
+  overflow-wrap: anywhere;
+}
+.drawer-head .btn {
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+.drawer .chips {
+  gap: 8px;
+  margin: 0;
+}
+.drawer .info-group {
+  display: block;
+  padding: 4px 0 16px;
+}
+.drawer .info-group .account-info {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.drawer .account-info > div {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.drawer .account-info dd {
+  margin: 0;
+}
+.drawer .info-group h2 {
+  margin-bottom: 10px;
+}
+.drawer .employee-fields fieldset {
+  display: block;
+}
+.drawer .grid2 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.copyable {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* The buttons stay in reach however long the panel is. */
+.drawer .dialog-actions,
+.drawer-actions {
+  position: sticky;
+  bottom: -24px;
+  margin-bottom: -24px;
+  padding: 12px 0 24px;
+  background: white;
+}
+.drawer-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.drawer-actions .btn-primary {
+  margin-left: auto;
+}
+.warning .linked {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }

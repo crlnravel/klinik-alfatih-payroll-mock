@@ -1,6 +1,5 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { parse } from 'csv-parse/browser/esm/sync'
 import {
@@ -13,15 +12,12 @@ import {
   FilterMenu,
   Empty,
   Copy,
-  Cards,
-  Actions,
-  Amounts,
-  amountsOf,
+  Drawer,
+  InfoGroup,
   statusNames,
   post,
 } from './controls'
 import Icon from './icons'
-import { rupiah } from '../lib/template.mjs'
 
 const statusDots = {
   PERMANENT: '#1f9d47',
@@ -113,8 +109,7 @@ function Import({ positions, close }) {
     </Form>
   )
 }
-export default function Directory({ page, data, canAccounts }) {
-  const router = useRouter()
+export default function Directory({ page, data, canAccounts, canPay }) {
   const [term, search] = useState(''),
     [statuses, setStatuses] = useState([]),
     [jobs, setJobs] = useState([]),
@@ -123,15 +118,20 @@ export default function Directory({ page, data, canAccounts }) {
   const positions = Object.fromEntries(
     data.positions.map((p) => [p.id, p.name]),
   )
-  if (data.detail)
-    return (
-      <Employee
-        person={data.people[0]}
-        data={data}
-        positions={positions}
-        canAccounts={canAccounts}
-      />
-    )
+  const [opened, setOpened] = useState(data.detail || null)
+  // Back and forward move between the list and the drawer.
+  useEffect(() => {
+    const follow = () =>
+      setOpened(location.pathname.match(/^\/employees\/(\d+)$/)?.[1] || null)
+    window.addEventListener('popstate', follow)
+    return () => window.removeEventListener('popstate', follow)
+  }, [])
+  const open = data.people?.find((p) => p.id === opened)
+  // Only the address changes, so the list keeps its search and page.
+  function show(id) {
+    setOpened(id)
+    window.history.pushState(null, '', '/employees' + (id ? '/' + id : ''))
+  }
   const close = () => edit(null)
   const add = () => edit({ status: 'PERMANENT', is_active: true })
   if (page === 'positions')
@@ -302,8 +302,7 @@ export default function Directory({ page, data, canAccounts }) {
             className={'record' + (p.own ? ' mine' : '')}
             data-status={p.is_active ? statusNames[p.status] : ''}
             onClick={(e) => {
-              if (!e.target.closest('input,a'))
-                router.push('/employees/' + p.id)
+              if (!e.target.closest('input,a')) show(p.id)
             }}
           >
             <td className="code">
@@ -323,9 +322,18 @@ export default function Directory({ page, data, canAccounts }) {
               <span>{p.code}</span>
             </td>
             <td>
-              <Link className="account-name" href={'/employees/' + p.id}>
+              <a
+                className="account-name"
+                href={'/employees/' + p.id}
+                onClick={(e) => {
+                  // A new tab still gets the real address.
+                  if (e.metaKey || e.ctrlKey || e.shiftKey) return
+                  e.preventDefault()
+                  show(p.id)
+                }}
+              >
                 {p.name}
-              </Link>
+              </a>
               {p.own && <span className="you">Anda</span>}
             </td>
             <td>{p.job}</td>
@@ -355,8 +363,22 @@ export default function Directory({ page, data, canAccounts }) {
         <Import positions={positions} close={close} />
       ) : (
         editing && (
-          <AddEmployee person={editing} positions={positions} close={close} />
+          <AddEmployee
+            person={editing}
+            positions={positions}
+            close={close}
+            canPay={canPay}
+          />
         )
+      )}
+      {open && (
+        <Person
+          key={open.id}
+          person={open}
+          positions={positions}
+          canAccounts={canAccounts}
+          close={() => show(null)}
+        />
       )}
     </>
   )
@@ -366,7 +388,7 @@ const steps = ['Identitas', 'Kepegawaian', 'Rekening']
 
 // A new person is filled in one part at a time and saved at the end. The parts
 // not on screen are disabled, so only the visible one is checked and read.
-function AddEmployee({ person, positions, close }) {
+function AddEmployee({ person, positions, close, canPay }) {
   const [step, setStep] = useState(0)
   const answers = useRef([]),
     body = useRef(null)
@@ -382,7 +404,7 @@ function AddEmployee({ person, positions, close }) {
       title="Tambah karyawan"
       guide="employee"
       close={close}
-      submit={last ? 'Simpan dan isi gaji' : 'Lanjut'}
+      submit={!last ? 'Lanjut' : canPay ? 'Simpan dan isi gaji' : 'Simpan'}
       back={step ? () => setStep(step - 1) : undefined}
       onSave={async (fields) => {
         if (step === 1 && !fields.position) throw Error('Pilih jabatan.')
@@ -396,7 +418,7 @@ function AddEmployee({ person, positions, close }) {
           ...all,
           is_active: !!all.active,
         })
-        return `/employees/${id}?tab=gaji`
+        return canPay ? '/payroll?pay=' + id : '/employees/' + id
       }}
     >
       <ol className="steps">
@@ -514,116 +536,99 @@ function EmployeeFields({ person, positions, account, step }) {
   )
 }
 
-// One employee: their data and their monthly salary, each saved on its own.
-function Employee({ person, data, positions, canAccounts }) {
-  const gaji = data.tab === 'gaji'
-  const [removing, remove] = useState(false),
-    [amounts, setAmounts] = useState(person.amounts || {})
-  // Lembur and the like are entered per month on Slip gaji, not here.
-  const fixed = data.components.filter((c) => !c.monthly)
-  const total = (type) =>
-    fixed
-      .filter((c) => c.type === type)
-      .reduce((s, c) => s + (Number(amounts[c.id]) || 0), 0)
+// One karyawan: read at a glance, change when asked.
+function Person({ person, positions, canAccounts, close }) {
+  const [editing, edit] = useState(false),
+    [removing, remove] = useState(false)
   const account = canAccounts && (person.account_id || person.is_active) && (
-    <div className="field">
-      <span>Akun</span>
-      {person.account_id ? (
-        <Link className="linked" href={'/accounts/' + person.account_id}>
-          {person.account_email}
-        </Link>
-      ) : (
-        <Link className="linked" href={'/accounts?employee=' + person.id}>
-          Buat akun
-        </Link>
-      )}
-    </div>
+    <Link
+      className="linked"
+      href={
+        person.account_id
+          ? '/accounts/' + person.account_id
+          : '/accounts?employee=' + person.id
+      }
+    >
+      {person.account_id ? person.account_email : 'Buat akun'}
+    </Link>
   )
+  const removable = !person.own && (canAccounts || !person.has_account)
   return (
-    <>
-      <Form
-        key={data.tab}
-        guide={gaji ? 'salary' : undefined}
-        submit="Simpan"
-        hideSubmit
-        onSave={async (f) => {
-          if (gaji)
-            await post('salary', { id: person.id, amounts: amountsOf(f) })
-          else
+    <Drawer title={person.name} close={close} dismiss={!editing}>
+      {editing ? (
+        <Form
+          submit="Simpan"
+          back={() => edit(false)}
+          onSave={async (f) => {
             await post('employee', {
               ...f,
               id: person.id,
               is_active: !!f.active,
             })
-        }}
-      >
-        <Head title={person.name}>
-          <button className="btn btn-primary" type="submit">
-            <Icon name="check" />
-            <span>Simpan</span>
-          </button>
-        </Head>
-        <nav className="subnav" aria-label="Data karyawan">
-          <Link
-            href={'/employees/' + person.id}
-            aria-current={gaji ? undefined : 'page'}
-          >
-            Data
-          </Link>
-          <Link
-            href={`/employees/${person.id}?tab=gaji`}
-            aria-current={gaji ? 'page' : undefined}
-          >
-            Gaji
-          </Link>
-        </nav>
-        {gaji ? (
-          <>
-            <Cards
-              items={{
-                'Pendapatan tetap': rupiah(total('EARNING')),
-                'Potongan tetap': rupiah(total('DEDUCTION')),
-                'Bersih tetap': rupiah(total('EARNING') - total('DEDUCTION')),
-              }}
-            />
-            <div className="employee-fields">
-              {[
-                ['EARNING', 'Pendapatan'],
-                ['DEDUCTION', 'Potongan'],
-              ].map(([type, title]) => (
-                <fieldset key={type}>
-                  <legend>{title}</legend>
-                  <Amounts
-                    components={fixed.filter((c) => c.type === type)}
-                    values={person.amounts}
-                    onValue={(id, value) =>
-                      setAmounts((old) => ({ ...old, [id]: value }))
-                    }
-                  />
-                </fieldset>
-              ))}
-            </div>
-          </>
-        ) : (
-          <EmployeeFields
-            person={person}
-            positions={positions}
-            account={account}
+          }}
+        >
+          <EmployeeFields person={person} positions={positions} />
+        </Form>
+      ) : (
+        <>
+          <p className="chips">
+            <span className="badge">
+              {person.is_active ? statusNames[person.status] : 'Nonaktif'}
+            </span>
+            <span className="badge">{person.job}</span>
+          </p>
+          <InfoGroup
+            title="Identitas dan kontak"
+            fields={{
+              Email: person.email,
+              'No. HP': person.phone || '—',
+              ...(account && { Akun: account }),
+            }}
           />
-        )}
-      </Form>
-      {!gaji && !person.own && (canAccounts || !person.has_account) && (
-        <Actions
-          items={[
-            {
-              title: 'Hapus karyawan',
-              button: 'Hapus',
-              icon: 'trash',
-              danger: true,
-              run: () => remove(true),
-            },
-          ]}
-        />
+          <InfoGroup
+            title="Kepegawaian"
+            fields={{
+              Kode: person.code,
+              'Tanggal masuk': person.joined
+                ? person.joined.split('-').reverse().join('/')
+                : '—',
+            }}
+          />
+          <InfoGroup
+            title="Rekening bank"
+            fields={{
+              Bank: person.bank || '—',
+              'Nomor rekening': person.number ? (
+                <span className="copyable">
+                  {person.number} <Copy value={person.number} />
+                </span>
+              ) : (
+                '—'
+              ),
+              'Atas nama': person.holder || '—',
+            }}
+          />
+          <div className="drawer-actions">
+            {removable && (
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => remove(true)}
+              >
+                <Icon name="trash" />
+                <span>Hapus</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => edit(true)}
+            >
+              <Icon name="pencil" />
+              <span>Ubah data</span>
+            </button>
+          </div>
+        </>
       )}
       {removing && (
         <Form
@@ -647,6 +652,6 @@ function Employee({ person, data, positions, canAccounts }) {
           </p>
         </Form>
       )}
-    </>
+    </Drawer>
   )
 }

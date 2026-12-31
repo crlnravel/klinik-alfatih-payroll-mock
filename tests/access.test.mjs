@@ -241,16 +241,11 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
     async () => {
       const detail = await (await get('/employees/1', owner)).text()
       assert.match(detail, new RegExp('/accounts/' + viewer.id))
-      assert.match(detail, /tab=gaji/)
-      assert.match(detail, /Hapus karyawan/)
-      assert.doesNotMatch(detail, /Pratinjau/)
-      const salary = await (await get('/employees/1?tab=gaji', owner)).text()
-      assert.match(salary, /Pendapatan/)
-      assert.doesNotMatch(salary, /Rekening bank/)
-      assert.match(salary, /name="component-1"/)
-      // Lembur is entered per month on Slip gaji, not on the employee.
-      assert.doesNotMatch(salary, /name="component-4"/)
-      assert.match(detail, /Jejak navigasi/)
+      // A karyawan opens in a drawer over the list, with no tabs.
+      assert.match(detail, /class="drawer"/)
+      assert.match(detail, /Daftar karyawan/)
+      assert.doesNotMatch(detail, /tab=gaji|name="component-/)
+      assert.match(detail, /Hapus/)
       assert.match(detail, /Identitas dan kontak/)
       assert.match(detail, /Kepegawaian/)
       assert.match(detail, /Rekening bank/)
@@ -258,7 +253,6 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
         await (await get('/accounts/' + viewer.id, owner)).text(),
         /Karyawan terhubung/,
       )
-      assert.doesNotMatch(detail, /KAF-002|ayu.lestari@/)
       assert.match(
         await (await get('/accounts/' + viewer.id, owner)).text(),
         /employees\/1/,
@@ -411,6 +405,11 @@ test('RBAC with HTTP and isolated PostgreSQL tables', async (t) => {
       )
       await sql.query(`DELETE FROM payrolls WHERE period_id IN (${same})`)
       await sql.query(`DELETE FROM payroll_periods WHERE id IN (${same})`)
+      // Gaji tetap is edited from Slip gaji; lembur is typed in the table.
+      const panel = await (await get('/payroll?pay=2', manage)).text()
+      assert.match(panel, /data-guide="salary"/)
+      assert.match(panel, /name="component-1"/)
+      assert.match(panel, /Tinjau &amp; finalisasi/)
       const totals = async () =>
         (
           await sql.query(

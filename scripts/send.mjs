@@ -1,7 +1,7 @@
 // Explicit operator invocation only. Never dispatch the local fixture addresses.
 import nodemailer from 'nodemailer'
 import { transaction, pool } from '../lib/db.mjs'
-import { fill, slipText } from '../lib/template.mjs'
+import { fill, slipFile } from '../lib/template.mjs'
 if (
   process.env.MAIL_ENABLED !== 'true' ||
   !process.env.SMTP_URL?.startsWith('smtps://') ||
@@ -13,7 +13,7 @@ async function dispatch(db) {
   const {
     rows: [mail],
   } =
-    await db.query(`SELECT m.id,m.recipient_email,m.subject,p.id AS payroll,p.employee_name,p.gross_total,p.total_deductions,p.net_pay,
+    await db.query(`SELECT m.id,m.recipient_email,m.subject,p.id AS payroll,p.employee_name,p.position_name,p.gross_total,p.total_deductions,p.net_pay,
     t.period_month,t.period_year FROM payslip_emails m JOIN payrolls p ON p.id=m.payroll_id JOIN payroll_periods t ON t.id=p.period_id
     WHERE m.status='QUEUED' AND t.status='FINALIZED' ORDER BY m.id LIMIT 1 FOR UPDATE OF m SKIP LOCKED`)
   if (!mail) return false
@@ -30,14 +30,15 @@ async function dispatch(db) {
   })
   const items = (
     await db.query(
-      'SELECT name,amount FROM payroll_items i JOIN salary_components s ON i.component_id=s.id WHERE payroll_id=$1 ORDER BY sort_order',
+      'SELECT name,type,amount FROM payroll_items i JOIN salary_components s ON i.component_id=s.id WHERE payroll_id=$1 ORDER BY sort_order',
       [mail.payroll],
     )
   ).rows
-  const text = slipText({
+  const slip = slipFile({
     settings,
-    subject: mail.subject,
+    period: { month: mail.period_month, year: mail.period_year },
     name: mail.employee_name,
+    job: mail.position_name,
     items,
     gross: mail.gross_total,
     deductions: mail.total_deductions,
@@ -55,7 +56,7 @@ async function dispatch(db) {
       to: mail.recipient_email,
       subject: mail.subject,
       text: body,
-      attachments: [{ filename: 'Slip-gaji.txt', content: text }],
+      attachments: [{ filename: 'Slip-gaji.html', content: slip }],
     })
     messageId = info.messageId
   } catch {

@@ -525,7 +525,14 @@ export function Empty({ title, children }) {
 }
 // Rupiah typed as digits and shown with thousands separators. The form sends
 // the plain digits; an empty box means nothing.
-export function MoneyInput({ label, name, initial, onValue }) {
+export function MoneyInput({
+  label,
+  name,
+  initial,
+  onValue,
+  onCommit,
+  hideLabel,
+}) {
   const [digits, set] = useState(() => String(Number(initial) || ''))
   const input = useRef(null),
     caret = useRef(null)
@@ -561,7 +568,7 @@ export function MoneyInput({ label, name, initial, onValue }) {
   }
   return (
     <label className="field">
-      {label}
+      <span className={hideLabel ? 'money-label' : undefined}>{label}</span>
       <span className="money">
         <span aria-hidden="true">Rp</span>
         <input
@@ -573,6 +580,13 @@ export function MoneyInput({ label, name, initial, onValue }) {
           placeholder="0"
           value={digits ? Number(digits).toLocaleString('id-ID') : ''}
           onChange={change}
+          onBlur={() => onCommit?.()}
+          onKeyDown={(event) => {
+            // Enter saves this box without submitting anything around it.
+            if (event.key !== 'Enter' || !onCommit) return
+            event.preventDefault()
+            onCommit(true)
+          }}
         />
       </span>
       <input type="hidden" name={name} value={digits || 0} />
@@ -659,5 +673,45 @@ export function InfoGroup({ title, fields }) {
         ))}
       </dl>
     </section>
+  )
+}
+
+// A panel from the right edge, for one record.
+export function Drawer({ title, close, dismiss = true, children }) {
+  const dialog = useRef(null)
+  const heading = useId()
+  useEffect(() => {
+    dialog.current.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={dialog}
+      className="drawer"
+      aria-labelledby={heading}
+      onCancel={(event) => {
+        // A dialog opened on top of this one closes by itself.
+        if (event.target !== dialog.current) return
+        event.preventDefault()
+        close()
+      }}
+      onClick={(event) => {
+        if (dismiss && event.target === dialog.current) close()
+      }}
+    >
+      <div className="drawer-body">
+        <div className="drawer-head">
+          <h2 id={heading}>{title}</h2>
+          <button
+            type="button"
+            className="btn"
+            aria-label="Tutup"
+            onClick={close}
+          >
+            <Icon name="x" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
   )
 }
